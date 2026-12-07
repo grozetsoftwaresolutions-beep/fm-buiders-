@@ -1,0 +1,105 @@
+.section {
+  background: linear-gradient(135deg, #fff, #f6fafd);
+  border-block: 1px solid var(--border);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  list-style: none;
+  margin: 24px 0 0;
+  padding: 0;
+}
+
+.card {
+  display: grid;
+  gap: 20px;
+  padding: clamp(14px, 2.2vw, 25px);
+  border: 1px solid var(--border);
+  border-inline-start: 4px solid transparent;
+  border-radius: 14px;
+  background: linear-gradient(145deg, var(--platform-wash), var(--surface) 66%) padding-box,
+    var(--platform-rail) border-box;
+  box-shadow: 0 8px 22px #14243a0b;
+}
+
+.instagram {
+  --platform: #aa165d;
+  --platform-rail: linear-gradient(180deg, #f9ce34, #ee2a7b 48%, #6228d7);
+  --platform-button: linear-gradient(115deg, #a93f16, #ae175e 50%, #6b23b4);
+  --platform-wash: #fdf0f7;
+}
+
+.facebook {
+  --platform: #0756cc;
+  --platform-rail: linear-gradient(#0866ff, #0866ff);
+  --platform-button: linear-gradient(115deg, #0756cc, #0646b0);
+  --platform-wash: #edf5ff;
+}
+
+.youtube {
+  --platform: #cc0029;
+  --platform-rail: linear-gradient(#ff0033, #ff0033);
+  --platform-button: linear-gradient(115deg, #d6002b, #ba001f);
+  --platform-wash: #fff0f2;
+}
+
+.identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.identity h3 {
+  font-size: 1.04rem;
+  color: var(--platform);
+}
+
+.identity p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: .86rem;
+  overflow-wrap: anywhere;
+}
+
+.logo {
+  display: grid;
+  flex: 0 0 60px;
+  place-items: center;
+  height: 60px;
+  border-radius: 14px;
+  background: var(--platform-wash);
+}
+
+.link {
+  display: flex;
+  min-height: 46px;
+  gap: 9px;
+  align-items: center;
+  padding: 8px 12px;
+  border-radius: 7px;
+  background-color: var(--platform);
+  background-image: var(--platform-button);
+  color: #fff;
+  font-size: .9rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.link:is(:hover, :focus-visible) {
+  filter: brightness(.88);
+  color: #fff;
+}
+
+.arrow { margin-inline-start: auto; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .link { transition: filter var(--motion-quick); }
+}
+
+@media (max-width: 760px) {
+  .grid { grid-template-columns: 1fr; gap: 12px; }
+  .card { gap: 14px; }
+}

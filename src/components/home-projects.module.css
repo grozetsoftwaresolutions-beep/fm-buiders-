@@ -1,0 +1,83 @@
+.section {
+  background: linear-gradient(145deg, #f3f7fb, #f9fbfd);
+  border-block: 1px solid var(--border);
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 14px 24px;
+}
+
+.header em { color: var(--brand-red); font-style: normal; }
+.header p { color: var(--muted); margin: 8px 0 0; }
+.total {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 0 8px 14px;
+  border-inline-start: 3px solid var(--brand-red);
+  color: var(--navy);
+  font-weight: 750;
+}
+.total strong { font-size: 1.7rem; line-height: 1; }
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(14px, 2vw, 24px);
+  margin: 26px 0 12px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--surface);
+  box-shadow: 0 5px 16px #14243a0d;
+}
+
+.cover { position: relative; aspect-ratio: 4 / 3; background: var(--wash); }
+.cover img { object-fit: cover; }
+.noPhoto { display: flex; align-items: center; justify-content: center; gap: 7px; height: 100%; color: var(--muted); }
+
+.status {
+  position: absolute;
+  inset: 12px auto auto 12px;
+  padding: 4px 10px;
+  border-radius: 5px;
+  background: var(--navy);
+  color: white;
+  font-size: .76rem;
+  font-weight: 800;
+}
+
+.body { display: flex; flex-direction: column; gap: 8px; flex: 1; padding: 16px; }
+.body h3 { overflow-wrap: anywhere; }
+.location { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--muted); }
+.areas { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.areas div { display: flex; flex-wrap: wrap; gap: 0 5px; padding: 4px 8px; border-radius: 4px; background: var(--canvas); font-size: .86rem; }
+.areas dt { color: var(--muted); }
+.areas dd { margin: 0; font-weight: 750; }
+
+.link {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 0 2px;
+  margin-top: auto;
+  border-top: 1px solid var(--border);
+  color: var(--brand-red);
+  font-weight: 800;
+  text-decoration: none;
+}
+.link:is(:hover,:focus-visible) { color: var(--brand-red-dark); text-decoration: underline; }
+@media (max-width: 880px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }

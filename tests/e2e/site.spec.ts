@@ -1,0 +1,160 @@
+import {expect,test} from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import type {Page} from '@playwright/test';
+
+async function loadGallery(page:Page){
+  const gallery=page.locator('main .photo-story-grid');
+  await expect(gallery.locator('img')).toHaveCount(3);
+  for (const photo of await gallery.locator('img').all()){
+    await photo.scrollIntoViewIfNeeded();
+    await photo.evaluate((image:HTMLImageElement)=>image.decode());
+  }
+  await page.evaluate(()=>window.scrollTo(0,0));
+}
+
+test('public routes, optional feature gates and correct quote fallback',async({page,request})=>{
+  for(const path of ['/','/about','/services','/services/structural-design','/pricing','/pricing/design','/pricing/residential','/cost-calculator','/projects','/blog','/careers','/contact','/service-areas','/privacy','/terms','/estimate-disclaimer']){
+    const response=await request.get(path);
+    expect(response.status(),path).toBe(200);
+    expect(await response.text(),path).toContain('photo-story-grid');
+  }
+  for(const path of ['/joint-venture','/referral','/pricing/commercial','/services/commercial-construction','/projects/unpublished','/blog/no-post']){
+    expect((await request.get(path)).status(),path).toBe(404);
+  }
+  expect((await request.get('/admin',{maxRedirects:0})).status()).toBe(307);
+  expect((await request.get('/robots.txt')).headers()['x-robots-tag']).toContain('noindex');
+  const rateFallback=await request.get('/pricing/commercial');
+  expect(rateFallback.status()).toBe(404);
+  await page.goto('/');
+  await expect(page.getByRole('heading',{level:1})).toContainText('final handover');
+  await expect(page.getByRole('link',{name:'Calculate construction cost'})).toBeVisible();
+  await page.getByRole('link',{name:'Explore all services'}).click();
+  await expect(page.getByRole('heading',{level:1})).toHaveText('Construction services');
+  await page.getByRole('link',{name:'Structural design'}).first().click();
+  await expect(page.getByRole('heading',{level:1})).toHaveText('Structural design');
+  await page.getByRole('link',{name:'Request a consultation'}).first().click();
+  await expect(page.getByLabel('Service (optional)')).toHaveValue('structural-design');
+});
+
+test('mobile drawer supports escape and all target widths fit',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/');
+  const menu=page.getByRole('button',{name:'Open navigation'});
+  await menu.click();
+  await expect(page.getByRole('dialog',{name:'Mobile navigation'})).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeFocused();
+  await menu.click();
+  await page.getByRole('dialog').getByRole('link',{name:'Projects'}).click();
+  await expect(page.getByRole('heading',{level:1})).toHaveText('Projects');
+  await page.goto('/');
+  for(const width of [320,360,390,414,768,1024,1280,1440,1920]){
+    await page.setViewportSize({width,height:900});
+    const size=await page.evaluate(()=>({view:document.documentElement.clientWidth,body:document.documentElement.scrollWidth}));
+    expect(size.body,width+'px').toBeLessThanOrEqual(size.view);
+  }
+});
+
+test('home and enquiry smoke checks have no axe WCAG A/AA violations',async({page})=>{
+  for(const path of ['/','/contact']){
+    await page.goto(path);
+    const result=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
+    expect(result.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)}))).toEqual([]);
+  }
+});
+
+test('loads the brochure branding and distinct hero art on desktop and mobile',async({page})=>{
+  await page.setViewportSize({width:1440,height:1000});
+  await page.goto('/');
+  const hero=page.locator('.hero-photo img');
+  const estimate=page.getByRole('region',{name:'Get a free estimate'});
+  const house=estimate.getByRole('img');
+  const checkEstimatePhoto=async()=>{
+    await house.scrollIntoViewIfNeeded();
+    await house.evaluate((img:HTMLImageElement)=>img.decode());
+    await expect(estimate.getByRole('button',{name:'Request free estimate'})).toBeDisabled();
+  };
+  const logo=page.locator('header .brand-symbol');
+  const current=()=>hero.evaluate((img:HTMLImageElement)=>img.currentSrc);
+  await hero.evaluate((img:HTMLImageElement)=>img.decode());
+  await expect.poll(current).toContain('home-panorama-hero');
+  await logo.evaluate((img:HTMLImageElement)=>img.decode());
+  await expect(logo).toHaveAttribute('src','/images/fm-builders-symbol.svg');
+  await loadGallery(page);
+  await checkEstimatePhoto();
+  await page.evaluate(()=>window.scrollTo(0,0));
+  await page.screenshot({path:'artifacts/home-desktop.png',fullPage:true,animations:'disabled'});
+
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/');
+  await expect.poll(current).toContain('home-portrait-hero');
+  await hero.evaluate((img:HTMLImageElement)=>img.decode());
+  await loadGallery(page);
+  await checkEstimatePhoto();
+  await page.evaluate(()=>window.scrollTo(0,0));
+  await page.screenshot({path:'artifacts/home-mobile.png',fullPage:true,animations:'disabled'});
+});
+
+test('About shows the restored founder portrait, brochure roles and construction scenes',async({page})=>{
+  await page.setViewportSize({width:1440,height:1000});
+  await page.goto('/about');
+  const portrait=page.getByRole('img',{name:'Er. S. A. Farith Ahamed'});
+  await portrait.scrollIntoViewIfNeeded();
+  await portrait.evaluate((img:HTMLImageElement)=>img.decode());
+  await expect(portrait).toHaveAttribute('src',/farith-ahamed/);
+  await expect(page.getByText(/Project Engineer at Al Bader/)).toBeVisible();
+  await expect(page.getByText(/Joint Secretary, 2024/)).toBeVisible();
+  await expect(page.getByText('Past Treasurer, 2022')).toBeVisible();
+  await loadGallery(page);
+  await page.screenshot({path:'artifacts/about-desktop.png',fullPage:true,animations:'disabled'});
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/about');
+  await portrait.scrollIntoViewIfNeeded();
+  await portrait.evaluate((img:HTMLImageElement)=>img.decode());
+  await loadGallery(page);
+  await page.screenshot({path:'artifacts/about-mobile.png',fullPage:true,animations:'disabled'});
+});
+
+test('public motion responds to hover, scrolling and the reduced-motion preference',async({page})=>{
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto('/');
+  const heading=page.locator('.hero h1');
+  const estimate=page.getByRole('link',{name:'Calculate construction cost',exact:true});
+  const gallery=page.locator('.photo-story-grid');
+  await expect(heading).toHaveCSS('animation-name','soft-arrival');
+  await estimate.hover();
+  await expect(estimate).toHaveCSS('transform','matrix(1, 0, 0, 1, 0, -3)');
+  await gallery.scrollIntoViewIfNeeded();
+  await expect(gallery).toHaveAttribute('data-entered','');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.reload();
+  await expect(heading).toHaveCSS('animation-name','none');
+  await estimate.hover();
+  await expect(estimate).toHaveCSS('transform','none');
+  await gallery.scrollIntoViewIfNeeded();
+  await expect(gallery).toBeVisible();
+  await expect(gallery).not.toHaveAttribute('data-entered','');
+});
+
+test('area planner works at mobile width while rates are unpublished',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/cost-calculator');
+  await expect(page.locator('.estimate-stage')).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(390);
+  await page.screenshot({path:'artifacts/calculator-mobile.png',fullPage:true,animations:'disabled'});
+  const plot=page.getByRole('group',{name:'Plot area in sq.ft (optional) presets'});
+  await plot.getByRole('button',{name:'1,200',exact:true}).click();
+  await page.getByRole('spinbutton',{name:'Ground floor area in sq.ft',exact:true}).fill('800');
+  await expect(page.getByRole('term').filter({hasText:'Square yards'}).first()).toBeVisible();
+  await expect(page.getByText('133.33',{exact:true})).toBeVisible();
+  await expect(page.getByText('66.67%')).toBeVisible();
+  await page.getByRole('button',{name:/^Continue to /}).click();
+  await page.getByRole('radio',{name:/Ground \+ 1.*2 floors/}).check();
+  await page.getByLabel('Use the ground floor area for every floor').uncheck();
+  await page.getByLabel('Floor 1 area in sq.ft').fill('600');
+  await expect(page.getByText('1,400 sq.ft',{exact:true})).toBeVisible();
+  await page.getByRole('button',{name:/^Continue to /}).click();
+  await expect(page.getByText('Construction rates are awaiting publication')).toBeVisible();
+  await expect(page.getByRole('button',{name:'Generate estimate'})).toHaveCount(0);
+
+});

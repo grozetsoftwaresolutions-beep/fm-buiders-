@@ -1,0 +1,77 @@
+'use client';
+import {useState} from 'react';
+import Link from 'next/link';
+import {inr,sqft,designFee,type Catalog,type Report} from '@/lib/estimate';
+
+export function ReportView({report}:{report:Report}) {
+  const partial=report.taxUnconfigured||report.unknown.length>0;
+  const base=report.lines[0]?.paise??0;
+  const extraCost=report.subtotalPaise-base;
+  const monthly=report.duration?Math.round(report.totalPaise/((report.duration.min+report.duration.max)/2/30.4375)):null;
+  return <>
+    <section className="estimate-total">
+      <span>{partial?'Known construction cost':'Estimated construction cost'}</span>
+      <strong>{inr(report.totalPaise)}</strong>
+      <dl><div><dt>Base construction</dt><dd>{inr(base)}</dd></div><div><dt>Priced extras</dt><dd>{inr(extraCost)}</dd></div>
+        <div><dt>Configuration</dt><dd>{report.floors.length===1?'Ground only':'Ground + '+(report.floors.length-1)}</dd></div>
+      </dl>
+    </section>
+    <div className="metrics"><div><small>Measured built-up</small><strong>{sqft(report.measuredArea)} sq.ft</strong></div><div><small>Base billable</small><strong>{sqft(report.baseArea)} sq.ft</strong></div><div><small>Plot area</small><strong>{report.plot===null?'—':sqft(report.plot)+' sq.ft'}</strong></div></div>
+    {report.coverage!=null&&<p>Approximate plot coverage {report.coverage}% · Built-up to plot ratio {report.areaRatio}. These describe the entered areas. Ask the engineer about approval requirements.</p>}
+    {report.separatelyRatedArea>0&&<p>Separately rated area {sqft(report.separatelyRatedArea)} sq.ft</p>}
+    <h3>Cost breakdown</h3><div className="table-scroll"><table><thead><tr><th scope="col">Item</th><th scope="col">Amount</th></tr></thead><tbody>
+      {report.lines.map((l,i)=><tr key={i}><td>{l.name}</td><td>{inr(l.paise)}</td></tr>)}
+      {report.includedTaxPaise>0&&<tr><td>Tax already included</td><td>{inr(report.includedTaxPaise)}</td></tr>}
+      {report.addedTaxPaise>0&&<tr><td>Additional tax</td><td>{inr(report.addedTaxPaise)}</td></tr>}
+    </tbody></table></div>
+    {report.taxUnconfigured&&<p className="notice">Applicable taxes are pending for part of this estimate.</p>}
+    {report.unknown.length>0&&<p className="notice">Custom quote required for {report.unknown.join(', ')}.</p>}
+    {report.phase.length>0&&<section className="estimate-phases"><h3>Cost by construction phase</h3>
+      <ol>{report.phase.map((phase,i)=>{
+        const share=base>0?phase.paise/base*100:0;
+        return <li key={i}><div><strong>{phase.name}</strong><span>{inr(phase.paise)} · {share.toFixed(1)}%</span></div>
+          <meter aria-label={phase.name+' share of base cost'} min={0} max={100} value={share}/></li>;
+      })}</ol>
+    </section>}
+    <section className="estimate-schedule"><h3>Construction timeframe</h3>
+      <p>{report.duration?'Indicative duration: '+report.duration.min+'–'+report.duration.max+' days.':'Discuss the schedule with your engineer.'}</p>
+      {!!report.schedule?.length&&<ol>{report.schedule.map((phase,i)=><li key={i}>{phase.name} <strong>Day {phase.fromDay}–{phase.throughDay}</strong></li>)}</ol>}
+      {monthly!==null&&<p>Average {partial?'known costs':'estimated costs'} over the midpoint of that range: <strong>{inr(monthly)} per month</strong>. Actual milestone payments vary.</p>}
+    </section>
+    {report.compare.length>0&&<><h3>Same inputs, other packages</h3><table><tbody>{report.compare.map(x=><tr key={x.tier}><th scope="row">{x.tier}</th><td>{x.totalPaise===null?'Unavailable':inr(x.totalPaise)+(x.qualified?' (known amount)':'')}</td></tr>)}</tbody></table></>}
+    {!!report.materials?.length&&<section className="estimate-phases"><h3>Indicative material allowances</h3><p>Based on the billable floor area and published allowances. Confirm quantities before ordering.</p><ul>{report.materials.map((m,i)=><li key={i}>{m.name} <strong>{sqft(m.quantityHundredths)} {m.unit}</strong></li>)}</ul></section>}
+    {report.includes.length>0&&<><h3>Inclusions</h3><ul>{report.includes.map(x=><li key={x}>{x}</li>)}</ul></>}
+    {report.excludes.length>0&&<><h3>Exclusions</h3><ul>{report.excludes.map(x=><li key={x}>{x}</li>)}</ul></>}
+    <p>{report.disclaimer} <Link href="/estimate-disclaimer">Estimate conditions</Link></p>
+  </>;
+}
+
+export function PackageCompare({config,family,version}:{config:Catalog;family:string;version:string}) {
+  const [diff,setDiff]=useState(false);
+  const [compare,setCompare]=useState<string[]>([]);
+  const [value,setValue]=useState(String(config.designArea.min));
+  const {min,max,step}=config.designArea;
+  const area=Number(value);
+  const valid=Number.isInteger(area)&&area>=min&&area<=max&&(area-min)%step===0;
+  const tiers=config.tiers.filter(t=>!compare.length||compare.includes(t.id));
+  const specRows=config.specs.filter(s=>!diff||new Set(tiers.map(t=>(t.specs[s.id]??'').trim().toLowerCase())).size>1);
+  return <div className="pricing-body">
+    {family==='design'&&<div className="panel form-stack"><h2>Estimate design fees</h2><label>Built-up area in sq.ft<input type="number" min={min} max={max} step={step} value={value} onChange={e=>setValue(e.target.value)}/></label><label>Adjust built-up area<input type="range" min={min} max={max} step={step} value={valid?area:min} onChange={e=>setValue(e.target.value)}/></label>{!valid&&<p className="error">Enter a supported area from {min} to {max} sq.ft in increments of {step}.</p>}</div>}
+    <div className="entry-grid">{config.tiers.map(t=><article className="panel" key={t.id}><h2>{t.name}</h2><p>{t.description}</p>
+      <p><strong>{t.ratePaise===null?'Custom quote':inr(t.ratePaise)+(t.unit==='area'?' / sq.ft':' fixed')}</strong></p>
+      <p>{t.tax.mode==='unknown'?'Tax treatment pending':(t.tax.bps/100)+'% tax '+(t.tax.mode==='included'?'included':'additional')}</p>
+      {family==='design'&&valid&&designFee(t,area)!==null&&<p><strong>{inr(designFee(t,area)!)}</strong> indicative design fee</p>}
+      {t.includes.length>0&&<><h3>Includes</h3><ul>{t.includes.map(x=><li key={x}>{x}</li>)}</ul></>}
+      {t.excludes.length>0&&<><h3>Excludes</h3><ul>{t.excludes.map(x=><li key={x}>{x}</li>)}</ul></>}
+      <div className="actions"><Link className="button button-outline" href={'/contact?tier='+t.id+'&version='+version+(family==='design'&&valid?'&area='+area:'')}>Enquire</Link>{family==='residential'&&t.eligible&&t.unit==='area'&&<Link href={'/cost-calculator?tier='+t.id} className="text-link">Estimate</Link>}</div>
+    </article>)}</div>
+    {config.specs.length>0&&<><h2>Compare specifications</h2><div className="filter-row">
+      <label>First package<select value={compare[0]||''} onChange={e=>setCompare(e.target.value?[e.target.value,compare[1]||''].filter(Boolean):[])}><option value="">All packages</option>{config.tiers.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
+      <label>Second package<select disabled={!compare.length} value={compare[1]||''} onChange={e=>setCompare([compare[0],e.target.value].filter(Boolean))}><option value="">Choose package</option>{config.tiers.filter(t=>t.id!==compare[0]).map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
+      <label className="check"><input type="checkbox" checked={diff} onChange={e=>setDiff(e.target.checked)}/>Only differences</label>
+    </div><div className="table-scroll" tabIndex={0} aria-label="Package specification comparison"><table><thead><tr><th scope="col">Specification</th>{tiers.map(t=><th scope="col" key={t.id}>{t.name}</th>)}</tr></thead><tbody>
+      {specRows.map(s=><tr key={s.id}><th scope="row"><small>{s.group}</small><br/>{s.name}</th>{tiers.map(t=><td key={t.id}>{t.specs[s.id]||'Ask for details'}</td>)}</tr>)}
+    </tbody></table></div>{!specRows.length&&<p>No differences in the selected specifications.</p>}</>}
+    <p className="muted">{config.disclaimer}</p>
+  </div>;
+}
