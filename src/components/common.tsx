@@ -10,22 +10,24 @@ import {reasons} from '@/lib/brochure';
 import { Nav } from './nav';
 import { brochureLogo,brochureSymbol } from '@/lib/paths';
 
-export function Brand({title,logo,fullLogo=false}:{title:string;logo?:PublicImage;fullLogo?:boolean}) {
+export function Brand({title,tagline,logo,fullLogo=false}:{title:string;tagline:string;logo?:PublicImage;fullLogo?:boolean}) {
+  const taglineText=tagline&&<span className="brand-tagline">{tagline}</span>;
   if (!logo && fullLogo) {
     return <Link className="brand brand-lockup" href="/">
       <Image src={brochureLogo} alt={title} width={98} height={92} unoptimized/>
+      {taglineText}
     </Link>;
   }
   return <Link className="brand" href="/">
     {logo?<Asset image={logo} alt="" className="brand-logo" sizes="54px"/>:
       <Image className="brand-symbol" src={brochureSymbol} alt="" width={60} height={48} unoptimized loading="eager"/>}
-    <span>{title}</span>
+    <span className="brand-text"><span>{title}</span>{taglineText}</span>
   </Link>;
 }
 export async function Header() {
   const c=await company();
   const [logo]=await publicImages(c.logo?[c.logo]:[]);
-  return <header className="header"><div className="wrap header-row"><Brand title={c.title} logo={logo}/><Nav commercial={c.commercial}/></div></header>;
+  return <header className="header"><div className="wrap header-row"><Brand title={c.title} tagline={c.tagline} logo={logo}/><Nav commercial={c.commercial}/></div></header>;
 }
 export async function Channels() {
   const c=await company();
@@ -40,8 +42,8 @@ export async function Footer() {
   const c=await company();
   const [[logo],jv,referral]=await Promise.all([publicImages(c.logo?[c.logo]:[]),c.jv?entry('page','joint-venture'):null,c.referral?entry('page','referral'):null]);
   return <footer className="footer"><div className="wrap footer-grid">
-    <div><Brand title={c.title} logo={logo} fullLogo/><p>{c.tagline}</p><p>{c.address||c.locality}</p><Channels/></div>
-    <div><h2>Explore</h2><Link href="/about">About FM Builders</Link><Link href="/projects">Projects</Link><Link href="/blog">Blog</Link><Link href="/careers">Careers</Link></div>
+    <div><Brand title={c.title} tagline={c.tagline} logo={logo} fullLogo/><p>{c.address||c.locality}</p><Channels/></div>
+    <div><h2>Explore</h2><Link href="/about">About FM Builders</Link><Link href="/projects">Projects</Link><Link href="/careers">Careers</Link></div>
     <div><h2>Plan your build</h2><Link href="/services">Construction services</Link><Link href="/pricing">Compare packages</Link><Link href="/cost-calculator">Cost calculator</Link><Link href="/service-areas">Service areas</Link></div>
     <div><h2>Get in touch</h2><Link href="/contact">{c.quoteLabel}</Link>{jv&&<Link href="/joint-venture">Joint venture</Link>}{referral&&<Link href="/referral">Referral</Link>}<Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/estimate-disclaimer">Estimate disclaimer</Link></div>
     <div className="footer-bottom">© {new Date().getFullYear()} {c.title}</div>
@@ -81,11 +83,16 @@ export function ServiceCards({items}:{items:{slug:string;title:string;summary:st
   })}</div>;
 }
 const reasonIcons=[Layers3,HardHat,DraftingCompass,ShieldCheck,ClipboardCheck,Users];
-export function ReasonCards() {
-  return <div className="reason-grid reason-cards">{reasons.map(([title,description],index)=>{
+const reasonPhotos=['planning','engineering','design','quality','responsibilities','community'];
+export function ReasonCards({showPhotos=false}:{showPhotos?:boolean}) {
+  return <div className={'reason-grid reason-cards'+(showPhotos?' reason-photo-cards':'')}>{reasons.map(([title,description],index)=>{
     const Icon=reasonIcons[index];
-    return <article key={title}><span className="card-icon" aria-hidden="true"><Icon size={21} strokeWidth={1.7}/></span>
-      <h3>{title}</h3><p>{description}</p>
+    return <article key={title}>
+      {showPhotos?<Image className="reason-photo" src={'/images/why-fm-builders/'+reasonPhotos[index]+'.webp'} alt=""
+        fill sizes="(max-width: 560px) 92vw, (max-width: 880px) 44vw, 410px" unoptimized/>:
+        <span className="card-icon" aria-hidden="true"><Icon size={21} strokeWidth={1.7}/></span>}
+      <h3>{title}</h3>
+      {!showPhotos&&<p>{description}</p>}
     </article>;
   })}</div>;
 }
@@ -100,7 +107,6 @@ export async function EntryCards({items,base}:{items:Entry[];base:string}) {
       {(item.published.locality||item.published.type||item.published.category)&&<p className="entry-meta">{[item.published.locality,item.published.type,item.published.category.replaceAll('-',' ')].filter(Boolean).join(' · ')}</p>}
       <h2><Link href={base+'/'+item.slug}>{item.published.title}</Link></h2><p>{item.published.summary}</p>
       {base==='/projects'&&<p className="entry-meta">{item.published.status.toLowerCase()}</p>}
-      {base==='/blog'&&<time dateTime={item.published_at.toISOString()}>{item.published_at.toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium'})}</time>}
     </div>
   </article>)}</div>;
 }

@@ -59,11 +59,6 @@
   color: var(--brand-red);
 }
 
-.public-site .hero .eyebrow span {
-  background: var(--brand-red);
-  box-shadow: 0 0 0 3px #fff1ed66;
-}
-
 .public-site :is(.service-card,.reason-cards article) .card-icon {
   color: var(--brand-red);
 }
@@ -126,7 +121,7 @@
     animation: photo-settle 1450ms var(--motion-ease) both;
   }
 
-  .public-site .hero-text > :is(.eyebrow,h1,.hero-intro,.actions) {
+  .public-site .hero-text > :is(h1,.hero-intro,.actions) {
     animation: soft-arrival 520ms var(--motion-ease) both;
   }
   .public-site .hero-text h1 { animation-delay: 55ms; }
@@ -219,3 +214,32 @@
   background:linear-gradient(145deg,#fff,#f1f8fc);
 }
 .public-site .reason-cards h3 { margin-top:9px; }
+
+.public-site .reason-photo-cards article {
+  position:relative;
+  container-type:inline-size;
+  isolation:isolate;
+  overflow:hidden;
+  min-height:285px;
+  aspect-ratio:1 / 1;
+  border:0;
+  border-radius:14px;
+  padding:clamp(16px,2.1vw,26px);
+  background:#15324d;
+  color:#f1f9ff;
+}
+.public-site .reason-photo-cards h3 {
+  color:#fff;
+  margin:0;
+  width:fit-content;
+  font-size:min(1.35rem,5.6cqi);
+  white-space:nowrap;
+  background:#0a1b30;
+  border-radius:3px;
+  box-shadow:0 0 0 5px #0a1b30;
+}
+.reason-photo { z-index:-1; object-fit:cover; }
+.reason-photo-note { color:var(--muted); font-size:.78rem; }
+@media (max-width:560px) {
+  .public-site .reason-photo-cards { grid-template-columns:1fr; gap:13px; }
+}

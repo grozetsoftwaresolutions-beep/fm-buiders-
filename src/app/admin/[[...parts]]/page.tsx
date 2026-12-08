@@ -8,6 +8,7 @@ import {db,hasDb} from '@/lib/db';
 import {entryPermission,readLeadFilters,selectLeads,windowPage} from '@/lib/admin';
 import {activeRate,type Rate} from '@/lib/rates';
 import {catalogSchema,families,inr,sqft,type Catalog,type Report} from '@/lib/estimate';
+import {residentialPlanningRates} from '@/lib/planning-rates';
 import {appStatuses,contentSchema,defaultCompany,kinds,leadStatuses,leadTypes,type Kind,type Content,type Company} from '@/lib/content-schema';
 import {opaque} from '@/lib/http';
 import {services} from '@/lib/brochure';
@@ -117,7 +118,7 @@ async function RateScreen({user,id,q}:{user:Actor;id?:string;q:Query}){
       {rows.length>0&&<details><summary>Rate version history</summary><div className="record-list">{rows.map(r=><article className="record" key={r.id}><div><Link href={'/admin/calculator/rates/'+r.id}>{r.id}</Link><p>{r.suspended_at?'Suspended':r.published_at?r.scheduled?'Scheduled':'Published':'Draft'} · {date(r.effective_at)}</p></div><p>{r.email}<br/>{date(r.updated_at)}</p></article>)}</div></details>}
     </section>
     <section className="panel"><h2>{id?(row?.published_at?'Rate version':'Edit draft'):row?'Clone rate version':'New rate draft'}</h2>
-      <RateEditor key={id||clone||family} family={family} initial={row?catalogSchema.parse(row.config):blankCatalog} pointer={id&&row?{id:row.id,revision:row.revision}:undefined} effective={inIndia(id&&row?row.effective_at:new Date())}
+      <RateEditor key={id||clone||family} family={family} initial={row?catalogSchema.parse(row.config):family==='residential'?(active?.config??residentialPlanningRates):blankCatalog} pointer={id&&row?{id:row.id,revision:row.revision}:undefined} effective={inIndia(id&&row?row.effective_at:new Date())}
         expires={id&&row?.expires_at?inIndia(row.expires_at):''} active={active?.config} published={Boolean(id&&row?.published_at)} suspended={Boolean(id&&row?.suspended_at)}/>
     </section></>;
 }

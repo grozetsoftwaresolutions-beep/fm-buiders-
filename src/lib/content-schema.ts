@@ -48,7 +48,7 @@ export const companySchema = z.object({
 });
 export type Company = z.infer<typeof companySchema>;
 export const defaultCompany = companySchema.parse({
-  title:'FM Builders', tagline:'Dream it! Believe it! Build it!', locality:'Kumbakonam, Tamil Nadu',
+  title:'FM Builders', tagline:'Dream it ! Believe it ! Build it !', locality:'Kumbakonam, Tamil Nadu',
   region:'Delta District', instagram:'https://www.instagram.com/fmbuilders_kumbakonam/',
   founder:'Er. S. A. Farith Ahamed',
   mission:'Deliver innovative, reliable and sustainable construction. Create living and working spaces that serve their communities, uphold quality and safety, and earn long-term trust through ethical, client-centred work.',

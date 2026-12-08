@@ -13,12 +13,12 @@ async function loadGallery(page:Page){
 }
 
 test('public routes, optional feature gates and correct quote fallback',async({page,request})=>{
-  for(const path of ['/','/about','/services','/services/structural-design','/pricing','/pricing/design','/pricing/residential','/cost-calculator','/projects','/blog','/careers','/contact','/service-areas','/privacy','/terms','/estimate-disclaimer']){
+  for(const path of ['/','/about','/services','/services/structural-design','/pricing','/pricing/design','/pricing/residential','/cost-calculator','/projects','/careers','/contact','/service-areas','/privacy','/terms','/estimate-disclaimer']){
     const response=await request.get(path);
     expect(response.status(),path).toBe(200);
     expect(await response.text(),path).toContain('photo-story-grid');
   }
-  for(const path of ['/joint-venture','/referral','/pricing/commercial','/services/commercial-construction','/projects/unpublished','/blog/no-post']){
+  for(const path of ['/joint-venture','/referral','/pricing/commercial','/services/commercial-construction','/projects/unpublished','/blog','/blog/no-post']){
     expect((await request.get(path)).status(),path).toBe(404);
   }
   expect((await request.get('/admin',{maxRedirects:0})).status()).toBe(307);
@@ -136,7 +136,7 @@ test('public motion responds to hover, scrolling and the reduced-motion preferen
   await expect(gallery).not.toHaveAttribute('data-entered','');
 });
 
-test('area planner works at mobile width while rates are unpublished',async({page})=>{
+test('planning packages generate an estimate at mobile width before rates are published',async({page})=>{
   await page.setViewportSize({width:390,height:844});
   await page.goto('/cost-calculator');
   await expect(page.locator('.estimate-stage')).toBeVisible();
@@ -154,7 +154,24 @@ test('area planner works at mobile width while rates are unpublished',async({pag
   await page.getByLabel('Floor 1 area in sq.ft').fill('600');
   await expect(page.getByText('1,400 sq.ft',{exact:true})).toBeVisible();
   await page.getByRole('button',{name:/^Continue to /}).click();
-  await expect(page.getByText('Construction rates are awaiting publication')).toBeVisible();
-  await expect(page.getByRole('button',{name:'Generate estimate'})).toHaveCount(0);
+  const packages=page.getByRole('group',{name:'Residential planning packages'});
+  await expect(packages.getByRole('radio')).toHaveCount(3);
+  for(const [tier,rate] of [['Standard','2,500'],['Premium','3,000'],['Luxury','3,500']]) {
+    await expect(packages.getByRole('radio',{name:new RegExp(tier+'.*'+rate)})).toBeVisible();
+  }
+  await packages.getByRole('radio',{name:/Premium.*3,000/}).check();
+  await expect(packages.getByRole('group',{name:'Specification groups'})).toHaveCount(0);
+  await expect(packages.getByText('Allow more room in your budget for upgraded flooring, refined interior details and a wider choice of kitchen and bathroom fixtures.')).toBeVisible();
+  await page.getByRole('button',{name:'Continue to extras'}).click();
+  const extras=page.locator('.extras-grid');
+  await expect(extras.getByRole('checkbox')).toHaveCount(10);
+  await extras.getByRole('checkbox',{name:/Headroom.*6,00,000/}).check();
+  await extras.getByRole('checkbox',{name:/Overhead Concrete Tank.*55/}).check();
+  await extras.getByRole('spinbutton',{name:/Overhead Concrete Tank quantity/}).fill('1000');
+  await extras.getByRole('checkbox',{name:/Wastewater Recycling Tank.*Custom quote/}).check();
+  await expect(extras.getByRole('checkbox',{name:/Conventional Septic Tank.*35/})).toBeDisabled();
+  await page.getByRole('button',{name:'Generate estimate'}).click();
+  await expect(page.getByRole('heading',{name:'Your construction estimate'})).toBeVisible();
+  await expect(page.locator('.estimate-total > strong')).toContainText('48,55,000');
 
 });

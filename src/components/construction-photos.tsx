@@ -19,7 +19,6 @@ const stories = {
   pricing: {title:'What goes into the build', sequence:['structure','brickwork','finishes']},
   calculator: {title:'Work stages to include in a budget', sequence:['structure','finishes','inspection']},
   projects: {title:'Construction stages and design inspiration', sequence:['courtyard','structure','finishes']},
-  blog: {title:'Drawings, materials and workmanship', sequence:['planning','brickwork','finishes']},
   careers: {title:'Work on a construction site', sequence:['inspection','brickwork','structure']},
   areas: {title:'Building for the Delta District', sequence:['courtyard','brickwork','finishes']},
   contact: {title:'From your requirements to the site', sequence:['planning','inspection','structure']},

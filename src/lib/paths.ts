@@ -1,6 +1,6 @@
 export const primary = [
   ['Home','/'],['About','/about'],['Services','/services'],['Pricing','/pricing'],
-  ['Projects','/projects'],['Blog','/blog'],['Careers','/careers'],['Contact','/contact'],
+  ['Projects','/projects'],['Careers','/careers'],['Contact','/contact'],
 ] as const;
 export const legalPaths = ['privacy','terms','estimate-disclaimer'] as const;
 export const corePaths = [...primary.map(p=>p[1]),'/cost-calculator','/pricing/residential','/pricing/design','/service-areas'];

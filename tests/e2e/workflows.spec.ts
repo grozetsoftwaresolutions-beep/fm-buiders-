@@ -4,6 +4,7 @@ import {expect,test,type APIRequestContext} from '@playwright/test';
 import {PDFDocument} from 'pdf-lib';
 import {catalog} from '../fixtures';
 import {defaultCompany} from '../../src/lib/content-schema';
+import {residentialPlanningRates} from '../../src/lib/planning-rates';
 
 const origin='http://127.0.0.1:'+(process.env.FM_TEST_PORT||'3210');
 const send=(request:APIRequestContext,path:string,data:unknown)=>request.post(path,{headers:{origin},data});
@@ -138,10 +139,11 @@ test('owner publishes rates, keeps the original estimate, and controls access',a
   expect((await send(editor,'/api/admin/content',{...post,kind:'post',slug:'fixture-planning',action:'publish',data})).status()).toBe(403);
   const published=await isAccepted(await send(owner,'/api/admin/content',{...post,kind:'post',slug:'fixture-planning',action:'publish',data}),200);
   await isAccepted(await send(owner,'/api/admin/content',{...published,kind:'post',slug:'fixture-planning-reviewed',action:'publish',data}),200);
-  const redirect=await request.get('/blog/fixture-planning',{maxRedirects:0});
-  expect(redirect.status()).toBe(308);
-  expect(redirect.headers().location).toBe('/blog/fixture-planning-reviewed');
-  await page.goto('/blog?q=fixture');
+  expect((await request.get('/blog/fixture-planning',{maxRedirects:0})).status()).toBe(404);
+  expect((await request.get('/blog/fixture-planning-reviewed')).status()).toBe(404);
+  const home=await request.get('/');
+  expect(await home.text()).not.toContain(data.title);
+  await page.goto('/admin/content/post');
   await expect(page.getByRole('link',{name:data.title})).toBeVisible();
 
   const company={...defaultCompany,phone:'+12025550101',whatsapp:'+12025550102',approved:true};
@@ -223,4 +225,41 @@ test('homeowner videos play and reflect admin publishing',async({page,request})=
   await isAccepted(await send(page.request,'/api/admin/content',{...testimony,...published,action:'unpublish'}),200);
   await page.reload();
   await expect(stories.getByRole('listitem')).toHaveCount(4);
+});
+
+test('owner can edit extras, remove extras and change package rates',async({page})=>{
+  await page.goto('/admin/login');
+  await page.getByLabel('Email').fill(process.env.FM_TEST_OWNER||'owner@example.test');
+  await page.getByLabel('Password').fill(process.env.FM_TEST_PASSWORD||'local-fixture-only-previously-unused');
+  await page.getByRole('button',{name:'Sign in'}).click();
+  await expect(page.getByRole('heading',{name:'FM Builders workspace'})).toBeVisible();
+  const draft=await isAccepted(await send(page.request,rates,{
+    family:'residential',action:'save',config:residentialPlanningRates,
+    effective:new Date(Date.now()-3000).toISOString(),
+  }),200);
+  await page.goto('/admin/calculator/rates/'+draft.id);
+  await expect(page.getByLabel('Rate in INR',{exact:true})).toHaveCount(3);
+  await page.getByLabel('Rate in INR',{exact:true}).first().fill('2700');
+  const extras=page.getByRole('group',{name:'Construction extras',exact:true});
+  const tank=extras.locator('.panel').nth(2);
+  await expect(tank.getByLabel('Extra name',{exact:true})).toHaveValue('Overhead Concrete Tank');
+  await tank.getByLabel('Extra name',{exact:true}).fill('Overhead Concrete Water Tank');
+  await tank.getByLabel('Default rate in INR (blank for custom quote)').fill('60');
+  await extras.getByRole('button',{name:'Remove extra',exact:true}).last().click();
+  await page.getByLabel('Engineering, scope, tax and client terms approved for publication').check();
+  page.once('dialog',dialog=>dialog.accept());
+  await page.getByRole('button',{name:'Publish Rates',exact:true}).click();
+  await expect(page.getByText('Rates published.',{exact:true})).toBeVisible();
+  await page.goto('/cost-calculator');
+  await page.getByRole('spinbutton',{name:'Ground floor area in sq.ft',exact:true}).fill('1000');
+  await page.getByRole('button',{name:'Continue to floors'}).click();
+  await page.getByRole('button',{name:'Continue to packages'}).click();
+  await expect(page.getByRole('radio',{name:/Standard.*2,700/})).toBeChecked();
+  await page.getByRole('button',{name:'Continue to extras'}).click();
+  await expect(page.locator('.extras-grid').getByRole('checkbox')).toHaveCount(9);
+  await expect(page.getByRole('checkbox',{name:/Overhead Concrete Water Tank.*60/})).toBeVisible();
+  await expect(page.getByRole('checkbox',{name:/Lift \(4 Passengers\)/})).toHaveCount(0);
+  await page.getByRole('checkbox',{name:/Headroom.*5,40,000/}).check();
+  await page.getByRole('button',{name:'Generate estimate'}).click();
+  await expect(page.locator('.estimate-total > strong')).toContainText('32,40,000');
 });

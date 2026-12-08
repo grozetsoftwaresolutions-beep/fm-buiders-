@@ -28,7 +28,7 @@ export const catalogSchema = z.object({
   specs:z.array(z.object({id, group:label, name:label})).max(100).default([]),
   extras:z.array(z.object({
     id,name:label,description:z.string().max(400),unit:z.enum(['fixed','sqft','rft','litre','household']),
-    ratePaise:rate.nullable(), min:positive, max:positive, area:z.enum(['none','parking','open-parking','headroom']).default('none'),
+    ratePaise:rate.nullable(), min:positive, max:positive, useTierRate:z.boolean().optional(), area:z.enum(['none','parking','open-parking','headroom']).default('none'),
     group:id.optional(), requires:id.optional(), included:z.array(id).max(20).default([]),
     overrides:z.record(id,rate.nullable()).default({}), free:z.boolean().default(false),
     brackets:z.array(z.object({through:z.number().int().positive(),ratePaise:rate})).max(20).default([]), tax,
@@ -48,6 +48,7 @@ export const catalogSchema = z.object({
   for (const e of c.extras) {
     if (Number(e.min)>Number(e.max) || Number(e.max)>1_000_000) invalid('Extra quantity bounds are invalid.');
     if (e.area!=='none' && e.unit!=='sqft') invalid('Parking and headroom area must use square feet.');
+    if (e.useTierRate && (e.unit!=='sqft' || e.brackets.length)) invalid('Package-rate extras must use a square-foot quantity without brackets.');
     if (e.ratePaise===0 || Object.values(e.overrides).includes(0) || e.brackets.some(b=>b.ratePaise===0)) {
       if (!e.free) invalid('Zero extra rates require explicit free approval.');
     }
@@ -100,16 +101,34 @@ function line(name:string, cost:bigint, taxRule:z.infer<typeof tax>): Line {
   return {name,paise:number(cost),taxPaise:number(taxPaise),taxMode:taxRule.mode};
 }
 
-function extraRate(extra:Catalog['extras'][number],tier:string,units:bigint) {
-  if (Object.hasOwn(extra.overrides,tier)) return extra.overrides[tier];
-  return extra.brackets.length?extra.brackets.find(bracket=>units<=BigInt(bracket.through)*100n)?.ratePaise??null:extra.ratePaise;
+type Extra=Catalog['extras'][number];
+type TierRate=Pick<Catalog['tiers'][number],'id'|'ratePaise'>;
+
+export function fixedExtraArea(extra:Extra) {
+  return extra.unit==='sqft' && Number(extra.min)===Number(extra.max);
 }
 
-export function previewExtra(extra:Catalog['extras'][number],tier:string,quantity:string,unit:EstimateInput['unit']) {
+function extraUnits(extra:Extra,quantity:string,unit:EstimateInput['unit']) {
+  return extra.unit==='sqft' && !fixedExtraArea(extra)?area(quantity,unit):hundred(quantity);
+}
+
+export function extraBaseRate(extra:Extra,tier?:TierRate) {
+  if (tier&&Object.hasOwn(extra.overrides,tier.id)) return extra.overrides[tier.id];
+  return extra.useTierRate?tier?.ratePaise??null:extra.ratePaise;
+}
+
+function extraRate(extra:Extra,tier:TierRate,units:bigint) {
+  if (extra.brackets.length&&!Object.hasOwn(extra.overrides,tier.id)) {
+    return extra.brackets.find(bracket=>units<=BigInt(bracket.through)*100n)?.ratePaise??null;
+  }
+  return extraBaseRate(extra,tier);
+}
+
+export function previewExtra(extra:Extra,tier:TierRate,quantity:string,unit:EstimateInput['unit']) {
   if(!positive.safeParse(quantity).success)return null;
-  const units=extra.unit==='sqft'?area(quantity,unit):hundred(quantity);
+  const units=extraUnits(extra,quantity,unit);
   if(units<hundred(extra.min)||units>hundred(extra.max)|| (extra.unit==='household'&&units%100n!==0n)) return null;
-  if(extra.included.includes(tier))return 0;
+  if(extra.included.includes(tier.id))return 0;
   const rate=extraRate(extra,tier,units);
   if(rate===null)return null;
   const basis=extra.unit==='fixed'||extra.brackets.length?100n:units;
@@ -155,7 +174,7 @@ export function calculate(raw:EstimateInput, catalog:Catalog) {
     if (extra.requires && !selected.has(extra.requires)) throw new Error(extra.name + ' requires another selection.');
     if (extra.group && groups.has(extra.group)) throw new Error('Choose only one extra from each alternative group.');
     if (extra.group) groups.add(extra.group);
-    const units = extra.unit==='sqft' ? area(selection.quantity,input.unit) : hundred(selection.quantity);
+    const units = extraUnits(extra,selection.quantity,input.unit);
     if (units<hundred(extra.min) || units>hundred(extra.max) || (extra.unit==='fixed' && units!==100n) || (extra.unit==='household' && units%100n!==0n)) throw new Error('Quantity outside the approved range for ' + extra.name + '.');
     const overlaps=extra.area==='parking'||extra.area==='headroom';
     if (overlaps) {
@@ -164,7 +183,7 @@ export function calculate(raw:EstimateInput, catalog:Catalog) {
       if (selection.placement==='inside') inside += units;
     } else if (selection.placement) throw new Error('Area placement only applies to parking and headroom.');
     const included = extra.included.includes(tier.id);
-    const unitRate = extraRate(extra,tier.id,units);
+    const unitRate = extraRate(extra,tier,units);
     if (overlaps) {
       if (selection.placement==='additional') {
         measured += units;

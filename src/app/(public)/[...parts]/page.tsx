@@ -3,7 +3,8 @@ import Link from 'next/link';
 import Image from 'next/image';
 import {notFound,permanentRedirect} from 'next/navigation';
 import {MapPin} from 'lucide-react';
-import {activeRate} from '@/lib/rates';
+import {activeRate,hasEffectivePublishedRate} from '@/lib/rates';
+import {residentialPlanningRates} from '@/lib/planning-rates';
 import {families,type Family} from '@/lib/estimate';
 import {company,entries,entry,intakeEnabled,openJob,publishedAlias} from '@/lib/content';
 import {services,faq,aftercare,founderTimeline,founderAffiliations} from '@/lib/brochure';
@@ -25,18 +26,17 @@ type Query=Record<string,string|string[]|undefined>;
 type Props={params:Promise<{parts:string[]}>;searchParams:Promise<Query>};
 const baseTitles:Record<string,string>={
   about:'About FM Builders', services:'Construction services', pricing:'Construction packages',
-  'cost-calculator':'Construction cost calculator',projects:'Projects',blog:'Building journal',careers:'Careers',
+  'cost-calculator':'Construction cost calculator',projects:'Projects',careers:'Careers',
   contact:'Contact FM Builders','service-areas':'Service areas','joint-venture':'Joint venture',referral:'Project referral',
   privacy:'Privacy notice',terms:'Website terms','estimate-disclaimer':'Estimate disclaimer',
 };
 const directories={
   projects:{kind:'project',summary:'Explore FM Builders projects by construction status or type.'},
-  blog:{kind:'post',summary:'Guides on planning, estimating and building in the Delta District.'},
   careers:{kind:'job',summary:'Explore open roles at FM Builders.'},
   'service-areas':{kind:'area',summary:'Construction and consulting from our base in Kumbakonam.'},
 } as const;
 type Directory=keyof typeof directories;
-const directoryStories:Record<Directory,PhotoStory>={projects:'projects',blog:'blog',careers:'careers','service-areas':'areas'};
+const directoryStories:Record<Directory,PhotoStory>={projects:'projects',careers:'careers','service-areas':'areas'};
 const isDirectory=(value:string):value is Directory=>Object.hasOwn(directories,value);
 const read=(q:Query,key:string)=>typeof q[key]==='string'?q[key].slice(0,140):'';
 const safePage=(q:Query)=>/^\d{1,3}$/.test(read(q,'page'))?Math.max(1,Number(read(q,'page'))):1;
@@ -72,19 +72,16 @@ async function DirectoryList({root,query}:{root:Directory;query:Query}) {
   const type=read(query,'type');
   const page=safePage(query);
   const size=9;
-  const [c,items,next,categories]=await Promise.all([
+  const [c,items,next]=await Promise.all([
     company(),entries(def.kind,{q,category,status,type,page,size}),entries(def.kind,{q,category,status,type,page:page+1,size}),
-    root==='blog'?entries('category',{size:60}):Promise.resolve([]),
   ]);
   const locationFallback=root==='service-areas'&&!items.length&&page===1;
   const filters=new URLSearchParams(Object.entries({q,category,status,type}).filter(([,value])=>value));
   const pageUrl=(n:number)=>'/'+root+'?'+new URLSearchParams({...Object.fromEntries(filters),page:String(n)});
   return <><PageLead title={baseTitles[root]} summary={def.summary}/><section className="section"><div className="wrap">
-    {(root==='projects'||root==='blog')&&<form className="filter-row" action={'/'+root}>
-      {root==='blog'?<><label>Search articles<input name="q" defaultValue={q} maxLength={140}/></label>
-        <label>Category<select name="category" defaultValue={category}><option value="">All categories</option>{categories.map(item=><option key={item.id} value={item.slug}>{item.published.title}</option>)}</select></label></>:
-        <><label>Project status<select name="status" defaultValue={status}><option value="">All statuses</option><option value="COMPLETED">Completed</option><option value="ONGOING">Ongoing</option><option value="PLANNED">Planned</option></select></label>
-        <label>Project type<input name="type" defaultValue={type} maxLength={100}/></label></>}
+    {root==='projects'&&<form className="filter-row" action={'/'+root}>
+      <label>Project status<select name="status" defaultValue={status}><option value="">All statuses</option><option value="COMPLETED">Completed</option><option value="ONGOING">Ongoing</option><option value="PLANNED">Planned</option></select></label>
+        <label>Project type<input name="type" defaultValue={type} maxLength={100}/></label>
       <button className="button">Apply filters</button>{filters.size>0&&<Link href={'/'+root}>Reset filters</Link>}
     </form>}
     {items.length?<EntryCards items={items} base={'/'+root}/>:locationFallback?<div className="panel"><h2>{c.locality}</h2><p>Contact FM Builders to discuss a site in the {c.region}.</p>{c.areas.length>0&&<ul>{c.areas.map(a=><li key={a}>{a}</li>)}</ul>}<Link className="text-link" href="/contact">{c.quoteLabel}</Link></div>:
@@ -106,12 +103,10 @@ async function DirectoryDetail({root,slug}:{root:Directory;slug:string}) {
   const related=root==='careers'?[]:(await entries(directories[root].kind,{size:4})).filter(x=>x.slug!==slug).slice(0,3);
   return <>
     <Structured data={{'@type':'BreadcrumbList',itemListElement:[['Home','/'],[baseTitles[root],'/'+root],[data.title,'/'+root+'/'+slug]].map(([name,path],i)=>({'@type':'ListItem',position:i+1,name,item:absolute(path)}))}}/>
-    {root==='blog'&&<Structured data={{'@type':'Article',headline:data.title,description:data.summary,datePublished:item.published_at.toISOString(),...(data.author?{author:{'@type':'Person',name:data.author}}:{}),...(images[0]?{image:absolute(mediaSrc(images[0].id,1200))}:{})}}/>}
     {root==='careers'&&openJob(item)&&<Structured data={{'@type':'JobPosting',title:data.title,description:[data.summary,...data.blocks.map(block=>block.body)].join(' '),datePosted:item.published_at.toISOString(),validThrough:data.closing,hiringOrganization:{'@type':'Organization',name:(await company()).title},jobLocation:{'@type':'Place',address:{'@type':'PostalAddress',addressLocality:data.locality,addressCountry:'IN'}}}}/>}
     <PageLead title={data.title} summary={data.summary} parent={{label:baseTitles[root],href:'/'+root}}/>
     <section className="section"><div className="wrap">
       {root==='projects'&&<p className="entry-meta">{[data.locality,data.type,data.status.toLowerCase(),data.plot&&'Plot '+data.plot,data.built&&'Built-up '+data.built].filter(Boolean).join(' · ')}</p>}
-      {root==='blog'&&<p className="entry-meta">{[data.author,data.category.replaceAll('-',' '),item.published_at.toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'long'})].filter(Boolean).join(' · ')}</p>}
       {root==='careers'&&<p className="entry-meta">{[data.locality,data.type,data.closing&&'Applications close '+data.closing].filter(Boolean).join(' · ')}</p>}
       <Blocks item={item}/>{data.link&&<p><a className="text-link" href={data.link}>Read the related source</a></p>}
       {images.length>0&&<Gallery images={images}/>}
@@ -239,9 +234,10 @@ export default async function Route({params,searchParams}:Props) {
   if(root==='contact')return <Contact query={query}/>;
   if(root==='cost-calculator') {
     const [rate,enabled]=await Promise.all([activeRate('residential'),intakeEnabled()]);
-    return <><PageLead title="House construction cost calculator" summary="Plan your build floor by floor. Compare published FM Builders packages, add the work you need, and save an itemised estimate."/>
+    const config=rate?.config??(await hasEffectivePublishedRate('residential')?undefined:residentialPlanningRates);
+    return <><PageLead title="House construction cost calculator" summary="Plan your build floor by floor. Compare FM Builders packages and build an itemised estimate."/>
       <section className="section estimate-section"><div className="wrap">
-        <CalculatorWizard key={rate?.id??'area-planner'} config={rate?.config} version={rate?.id} effective={rate?.effective_at.toISOString()} preset={read(query,'tier')} enabled={enabled}/>
+        <CalculatorWizard key={rate?.id??'area-planner'} config={config} version={rate?.id} effective={rate?.effective_at.toISOString()} preset={read(query,'tier')} enabled={enabled}/>
       </div></section>
       <section className="section section-sky"><div className="wrap split"><h2>Planning your budget</h2><Faq items={[['What is built-up area?','For budgeting, enter the proposed built-up area of each floor. Agree the exact measurement method and billable scope before signing a contract.'],faq[1]]}/></div></section><ConstructionPhotos story="calculator" compact/></>;
   }

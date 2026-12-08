@@ -12,7 +12,7 @@ export default async function sitemap():Promise<MetadataRoute.Sitemap> {
   for(const [slug,on] of [['joint-venture',c.jv],['referral',c.referral]] as const) if(on&&await entry('page',slug))paths.push('/'+slug);
   for(const legal of legalPaths) if(await entry('legal',legal))paths.push('/'+legal);
   const sitemap:MetadataRoute.Sitemap=paths.map(path=>({url:new URL(path,origin()).href}));
-  for(const [kind,prefix] of [['project','projects'],['post','blog'],['job','careers'],['area','service-areas']] as const) {
+  for(const [kind,prefix] of [['project','projects'],['job','careers'],['area','service-areas']] as const) {
     for(let page=1;;page++){
       const items=await entries(kind,{page,size:100});
       sitemap.push(...items.map(row=>({url:new URL('/'+prefix+'/'+row.slug,origin()).href,lastModified:row.published_at})));

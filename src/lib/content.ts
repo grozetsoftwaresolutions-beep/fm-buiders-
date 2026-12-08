@@ -7,7 +7,9 @@ export const company = cache(async (): Promise<Company> => {
   if (!hasDb()) return defaultCompany;
   try {
     const [row]=await db()<[{published:Company}]>`SELECT published FROM content WHERE kind='company' AND slug='company' AND archived_at IS NULL AND published IS NOT NULL`;
-    return row?.published ?? defaultCompany;
+    const settings=row?.published ?? defaultCompany;
+    if (settings.tagline==='Dream it! Believe it! Build it!') return {...settings,tagline:defaultCompany.tagline};
+    return settings;
   } catch { return defaultCompany; }
 });
 export const entry = cache(async (kind:Kind,slug:string):Promise<Entry|null> => {

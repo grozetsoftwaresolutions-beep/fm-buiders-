@@ -2,20 +2,22 @@
 
 import {useRef,useState} from 'react';
 import Link from 'next/link';
-import {Calculator,Download,House,Layers3,Package,SlidersHorizontal} from 'lucide-react';
-import {areaUnits,calculate,defaultGeometry,eligibleTiers,inr,previewExtra,sqft,type Catalog,type EstimateInput,type Report} from '@/lib/estimate';
+import {Building2,Calculator,Crown,Download,House,Layers3,Package,SlidersHorizontal} from 'lucide-react';
+import {areaUnits,calculate,defaultGeometry,eligibleTiers,estimateReport,extraBaseRate,fixedExtraArea,inr,previewExtra,sqft,type Catalog,type EstimateInput,type Report} from '@/lib/estimate';
 import {LeadForm,post} from './forms';
 import {EstimateProgress,QuantityField} from './estimate-controls';
 import {AreaConversions,ExtraIcon,FloorDrawing,PackageDetails} from './estimate-details';
 import {ReportView} from './calculator';
 
-const titles=['Set your site dimensions','Choose how many floors','Choose a construction package','Select additional work'];
+const titles=['Set your site dimensions','Choose how many floors','Choose a construction package','Any extra requirements?'];
 const plotPresets=[600,800,1200,1500,2000,2400];
 const floorPresets=[600,800,1200,1500,2000,2500];
 const stageIcons=[House,Layers3,Package,SlidersHorizontal];
-const stageNotes=['Enter the plot size and the area to be built at ground level.','Choose a floor count and adjust upper floors if needed.','Review the specifications and included work for each published package.','Add the work you want included in your estimate.'];
+const stageNotes=['Enter the plot size and the area to be built at ground level.','Choose a floor count and adjust upper floors if needed.','Compare the rates and review the scope for each package.','These add-ons are on top of the base construction estimate.'];
 type Selection=EstimateInput['extras'][number];
 type Saved={id:string;token:string;effective:string;report:Report};
+type PlanningResult={report:Report;id?:never;token?:never;effective?:never};
+const packageIcons=new Map([['standard',House],['premium',Building2],['luxury',Crown]]);
 
 export function CalculatorWizard({config,version,effective,preset,enabled}:{config?:Catalog;version?:string;effective?:string;preset?:string;enabled:boolean}) {
   const limits=config?.geometry??defaultGeometry;
@@ -27,7 +29,7 @@ export function CalculatorWizard({config,version,effective,preset,enabled}:{conf
   const [areas,setAreas]=useState(['','','','']);
   const [tier,setTier]=useState(preset??config?.tiers.find(t=>t.eligible&&t.unit==='area')?.id??'');
   const [extras,setExtras]=useState<Selection[]>([]);
-  const [result,setResult]=useState<Saved|null>(null);
+  const [result,setResult]=useState<Saved|PlanningResult|null>(null);
   const [quote,setQuote]=useState(false);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
@@ -46,13 +48,13 @@ export function CalculatorWizard({config,version,effective,preset,enabled}:{conf
   const parkingOptions=config?.extras.filter(item=>item.area==='parking'||item.area==='open-parking')??[];
   const addedCovered=parkingOptions.filter(item=>item.area==='parking').reduce((sum,item)=>{
     const selection=extras.find(extra=>extra.id===item.id&&extra.placement==='additional');
-    return sum+Number(selection?.quantity??0);
+    return sum+Number(selection?.quantity??0)/(fixedExtraArea(item)?measure.factor:1);
   },0);
   const footprint=Number(areas[0])+addedCovered;
   const format=new Intl.NumberFormat('en-IN',{maximumFractionDigits:2});
   const input:EstimateInput={plot:plot||undefined,unit,floors,tier,extras};
   let draft:ReturnType<typeof calculate>|null=null;
-  if(step===3&&config&&activeTier) {
+  if(step>=2&&config&&activeTier) {
     try {draft=calculate(input,config);} catch { /* The final server action reports validation errors. */ }
   }
 
@@ -64,7 +66,10 @@ export function CalculatorWizard({config,version,effective,preset,enabled}:{conf
     const convert=(value:string)=>value?String(Math.round(Number(value)*factor*100)/100):'';
     setPlot(convert(plot));
     setAreas(old=>old.map(convert));
-    setExtras(old=>old.map(extra=>config?.extras.find(e=>e.id===extra.id)?.unit==='sqft'?{...extra,quantity:convert(extra.quantity)}:extra));
+    setExtras(old=>old.map(extra=>{
+      const rule=config?.extras.find(item=>item.id===extra.id);
+      return rule?.unit==='sqft'&&!fixedExtraArea(rule)?{...extra,quantity:convert(extra.quantity)}:extra;
+    }));
     setUnit(next);
   }
   function advance() {
@@ -75,7 +80,17 @@ export function CalculatorWizard({config,version,effective,preset,enabled}:{conf
     navigate(step+1);
   }
   async function generate() {
-    if(!version)return;
+    if(!config)return;
+    setError('');
+    if(!version){
+      try {
+        setResult({report:estimateReport(input,config)});
+        focusHeading();
+      } catch (error) {
+        setError(error instanceof Error?error.message:'Could not generate the estimate.');
+      }
+      return;
+    }
     setBusy(true);setError('');setStale(false);
     try {
       const {response,data}=await post('/api/public/estimate',{version,input});
@@ -85,7 +100,7 @@ export function CalculatorWizard({config,version,effective,preset,enabled}:{conf
     finally {setBusy(false);}
   }
   async function download() {
-    if(!result)return;
+    if(!result?.token)return;
     setBusy(true);setError('');
     try {
       const response=await fetch('/api/public/pdf',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:result.id,token:result.token})});
@@ -99,34 +114,37 @@ export function CalculatorWizard({config,version,effective,preset,enabled}:{conf
   function extraCard(extra:Catalog['extras'][number],showPrice:boolean) {
     const selection=extras.find(item=>item.id===extra.id);
     const area=extra.unit==='sqft';
+    const fixedArea=fixedExtraArea(extra);
     const overlap=extra.area==='parking'||extra.area==='headroom';
     const exclusive=extras.some(item=>{
       const chosen=config?.extras.find(e=>e.id===item.id);
       return chosen?.id!==extra.id&&(Boolean(extra.group&&extra.group===chosen?.group)||Boolean(overlap&&extra.area===chosen?.area));
     });
     const overridden=Object.hasOwn(extra.overrides,tier);
-    const price=overridden?extra.overrides[tier]:extra.ratePaise;
+    const price=extraBaseRate(extra,activeTier);
     const parking=extra.area==='parking'||extra.area==='open-parking';
-    const parkingFeet=Number(selection?.quantity??0)*measure.factor;
-    const quoted=selection&&activeTier?previewExtra(extra,tier,selection.quantity,unit):null;
+    const parkingFeet=Number(selection?.quantity??0)*(fixedArea?1:measure.factor);
+    const quoted=selection&&activeTier?previewExtra(extra,activeTier,selection.quantity,unit):null;
     const included=extra.included.includes(tier);
-    const amount=included?'Included in package':extra.brackets.length&&!overridden?'By household size':price===null?'Custom quote':inr(price)+
-      (extra.unit==='fixed'||extra.brackets.length?'':' per '+({sqft:'sq.ft',rft:'running foot',litre:'litre',household:'person'}[extra.unit]));
+    const fixedCost=fixedArea&&activeTier?previewExtra(extra,activeTier,extra.min,unit):null;
+    const amount=included?'Included in package':extra.brackets.length&&!overridden?'By household size':price===null?'Custom quote':
+      fixedCost!==null?format.format(Number(extra.min))+' sq.ft × '+inr(price)+'/sq.ft = '+inr(fixedCost):
+      extra.unit==='fixed'?'+'+inr(price):inr(price)+' per '+({sqft:'sq.ft',rft:'running foot',litre:'litre',household:'person'}[extra.unit]);
     const min=area?minimum(Number(extra.min)):Number(extra.min);
     const max=area?maximum(Number(extra.max)):Number(extra.max);
     return <div className="estimate-extra" key={extra.id} data-selected={Boolean(selection)}>
       <label className="check"><input type="checkbox" checked={Boolean(selection)} disabled={!selection&&exclusive}
         onChange={event=>{
           const checked=event.target.checked;
-          setExtras(old=>checked?[...old,{id:extra.id,quantity:extra.unit==='fixed'?'1':String(min),...(overlap?{placement:'additional' as const}:{})}]:old.filter(item=>item.id!==extra.id));
-        }}/><ExtraIcon extra={extra}/><strong>{extra.name}</strong>{(showPrice||parking&&activeTier)&&<span className="estimate-rate">{amount}</span>}</label>
+          setExtras(old=>checked?[...old,{id:extra.id,quantity:extra.unit==='fixed'?'1':fixedArea?extra.min:String(min),...(overlap?{placement:'additional' as const}:{})}]:old.filter(item=>item.id!==extra.id));
+        }}/><ExtraIcon extra={extra}/><span className="estimate-extra-label"><strong>{extra.name}</strong>{(showPrice||parking&&activeTier)&&<span className="estimate-rate">{amount}</span>}</span></label>
       {extra.description&&<p>{extra.description}</p>}
       {exclusive&&<p>Clear the other selected option to choose this one.</p>}
-      {selection&&extra.unit!=='fixed'&&<QuantityField label={extra.name+' quantity ('+(area?measure.symbol:extra.unit)+')'} min={min} max={max}
+      {selection&&extra.unit!=='fixed'&&!fixedArea&&<QuantityField label={extra.name+' quantity ('+(area?measure.symbol:extra.unit)+')'} min={min} max={max}
         increment={extra.unit==='household'?1:.01} value={selection.quantity}
         choices={parking&&unit==='sqft'?[200,400,600,800]:[]} choiceLabel={choice=>choice/200+' '+(choice===200?'car':'cars')+' ('+choice+' sq.ft)'}
         onChange={quantity=>setExtras(old=>old.map(item=>item.id===extra.id?{...item,quantity}:item))}/>}
-      {selection&&overlap&&<label>How is {extra.name.toLowerCase()} measured?<select value={selection.placement}
+      {selection&&overlap&&!(fixedArea&&extra.area==='headroom')&&<label>How is {extra.name.toLowerCase()} measured?<select value={selection.placement}
         onChange={event=>{const placement=event.target.value as Selection['placement'];setExtras(old=>old.map(item=>item.id===extra.id?{...item,placement}:item));}}>
           <option value="additional">Additional to the entered floor area</option><option value="inside">Already included in the entered floor area</option>
         </select></label>}
@@ -135,17 +153,17 @@ export function CalculatorWizard({config,version,effective,preset,enabled}:{conf
         <div><dt>Car spaces (approx.)</dt><dd>{Math.floor(parkingFeet/200)}</dd></div>
         <div><dt>Known parking cost</dt><dd>{quoted===null?'—':inr(quoted)}</dd></div>
       </dl><p>Space count uses 200 sq.ft per car for planning. Actual parking layout depends on the site.</p></>}
-      {selection&&!parking&&quoted!==null&&<p className="extra-total">Known cost for this selection <strong>{inr(quoted)}</strong></p>}
+      {selection&&!parking&&!fixedArea&&quoted!==null&&<p className="extra-total">Known cost for this selection <strong>{inr(quoted)}</strong></p>}
     </div>;
   }
 
   if(result)return <div className="estimate-workspace"><EstimateProgress step={4}/><div className="calculator-panel estimate-report">
     <h2 ref={heading} tabIndex={-1}>Your construction estimate</h2>
-    <p>{result.report.tier} · {inr(result.report.ratePaise)} per sq.ft · Rate effective {new Date(result.effective).toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata'})}</p>
-    <p>Reference <span className="wrap-word">{result.id}</span></p>
+    <p>{result.report.tier} · {inr(result.report.ratePaise)} per sq.ft {result.effective?'· Rate effective '+new Date(result.effective).toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata'}):'· Planning estimate'}</p>
+    {result.id&&<p>Reference <span className="wrap-word">{result.id}</span></p>}
     <ReportView report={result.report}/>
     {error&&<p className="notice error" role="alert">{error}</p>}
-    <div className="actions no-print"><button className="button" disabled={busy} onClick={download}><Download size={17}/> Download PDF</button><button className="button button-outline" onClick={()=>setQuote(v=>!v)} aria-expanded={quote}>Request a detailed quote</button><button className="button button-outline" onClick={()=>{setResult(null);navigate(0);}}>Edit estimate</button><button className="text-button" onClick={()=>window.print()}>Print</button></div>
+    <div className="actions no-print">{result.token?<><button className="button" disabled={busy} onClick={download}><Download size={17}/> Download PDF</button><button className="button button-outline" onClick={()=>setQuote(v=>!v)} aria-expanded={quote}>Request a detailed quote</button></>:<Link className="button" href="/contact?service=estimation-budgeting">Request a detailed quote</Link>}<button className="button button-outline" onClick={()=>{setResult(null);navigate(0);}}>Edit estimate</button><button className="text-button" onClick={()=>window.print()}>{result.token?'Print':'Print or save as PDF'}</button></div>
     {quote&&<div className="inset"><LeadForm source="calculator" type="ESTIMATE" enabled={enabled} estimateToken={result.token}/></div>}
   </div></div>;
 
@@ -179,10 +197,12 @@ export function CalculatorWizard({config,version,effective,preset,enabled}:{conf
           {!equal&&areas.slice(1,count).map((value,index)=><QuantityField key={index} label={'Floor '+(index+1)+' area in '+measure.symbol}
             value={value} onChange={next=>setArea(index+1,next)} min={minimum(limits.minFloor)} max={maximum(limits.maxFloor)}/>)}
         </>}
-        {step===2&&(available.length>0?<fieldset><legend>Published residential packages</legend><div className="estimate-options package-options">
-          {available.map(item=><label className="estimate-option" key={item.id}><input type="radio" name="tier" checked={tier===item.id} onChange={()=>setTier(item.id)}/><span className="estimate-icon" aria-hidden="true"><Package size={19}/></span>
-            <span><strong>{item.name}</strong><small>{inr(item.ratePaise!)} per sq.ft</small></span></label>)}
-        </div>{activeTier&&config&&<PackageDetails key={activeTier.id} tier={activeTier} specs={config.specs} duration={duration}/>}<Link href="/pricing/residential" target="_blank" rel="noopener">Compare package specifications (opens in a new tab)</Link></fieldset>:
+        {step===2&&(available.length>0?<fieldset><legend>{version?'Published residential packages':'Residential planning packages'}</legend><div className="estimate-options package-options" data-tiers={available.length}>
+          {available.map(item=>{
+            const Icon=packageIcons.get(item.id)??Package;
+            return <label className="estimate-option" key={item.id}><input type="radio" name="tier" checked={tier===item.id} onChange={()=>setTier(item.id)}/><span className="estimate-icon" aria-hidden="true"><Icon size={22}/></span>
+            <span><strong>{item.name}</strong><small>{inr(item.ratePaise!)} per sq.ft</small></span></label>;})}
+        </div>{activeTier&&config&&<PackageDetails key={activeTier.id} tier={activeTier} specs={config.specs} duration={duration} planning={!version}/>}{version&&<Link href="/pricing/residential" target="_blank" rel="noopener">Compare package specifications (opens in a new tab)</Link>}</fieldset>:
           <div className="notice"><h3>{config?'No package covers these inputs':'Construction rates are awaiting publication'}</h3><p>Use the area summary to discuss your project with FM Builders.</p><Link href="/contact?service=estimation-budgeting">Request a tailored estimate</Link></div>)}
         {step===3&&<>
           {parkingOptions.filter(item=>extras.some(selection=>selection.id===item.id)).map(item=>extraCard(item,true))}

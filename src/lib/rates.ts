@@ -13,3 +13,11 @@ export async function activeRate(family: Family, query?: Sql | TransactionSql): 
   ) latest WHERE suspended_at IS NULL AND (expires_at IS NULL OR expires_at>now())`;
   return row?{...row,config:catalogSchema.parse(row.config)}:null;
 }
+
+export async function hasEffectivePublishedRate(family: Family): Promise<boolean> {
+  if (!hasDb()) return false;
+  const [row] = await db()<[{exists:boolean}]>`SELECT EXISTS (
+    SELECT 1 FROM rate_versions WHERE family=${family} AND published_at IS NOT NULL AND effective_at<=now()
+  )`;
+  return row.exists;
+}
