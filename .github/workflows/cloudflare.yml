@@ -29,10 +29,10 @@ jobs:
         run: docker build --platform linux/amd64 -t fm-builders-check .
       - name: Check the website and its static files
         run: |
-          docker run -d --rm --name fm-builders-check -p 127.0.0.1:3000:3000 \
+          docker run -d --name fm-builders-check -p 127.0.0.1:3000:3000 \
             -e APP_ORIGIN=http://127.0.0.1:3000 fm-builders-check
-          trap 'docker logs fm-builders-check 2>&1; docker stop fm-builders-check >/dev/null' EXIT
-          curl --retry 12 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:3000/robots.txt
+          trap 'docker logs fm-builders-check 2>&1; docker rm -f fm-builders-check >/dev/null' EXIT
+          curl --retry 15 --retry-all-errors --retry-delay 1 --max-time 5 -fsS http://127.0.0.1:3000/robots.txt
           curl -fsS -o /dev/null http://127.0.0.1:3000/
           curl -fsS -o /dev/null http://127.0.0.1:3000/admin/login
           curl -fsS -o /dev/null -r 0-1023 http://127.0.0.1:3000/videos/homeowner-stories/youtube.mp4
