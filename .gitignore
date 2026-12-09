@@ -8,3 +8,5 @@ test-results/
 artifacts/
 *.tsbuildinfo
 next-env.d.ts
+.wrangler/
+.dev.vars*

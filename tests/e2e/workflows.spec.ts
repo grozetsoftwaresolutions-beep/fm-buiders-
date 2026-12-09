@@ -189,15 +189,14 @@ test('owner publishes rates, keeps the original estimate, and controls access',a
 
 test('homeowner videos play and reflect admin publishing',async({page,request})=>{
   const title='Fixture homeowner video';
-  const stories=page.getByRole('region',{name:'200+ homeowners. Homeowner stories.'});
+  const stories=page.getByRole('region',{name:'Homeowner stories & construction insights'});
   await page.goto('/');
-  await expect(stories.getByRole('listitem')).toHaveCount(4);
-  await expect(stories.getByRole('button',{name:'Next videos'})).toBeEnabled();
-  await stories.getByRole('button',{name:'Next videos'}).click();
-  await expect(stories.getByRole('button',{name:'Previous videos'})).toBeEnabled();
-  await stories.getByRole('button',{name:'Previous videos'}).click();
-  await stories.getByRole('button',{name:'Site preparation Sample clip'}).click();
-  await expect(page.getByRole('dialog',{name:'Site preparation'})).toBeVisible();
+  await expect(stories.getByRole('listitem')).toHaveCount(3);
+  await expect(stories.getByRole('link',{name:'Watch on YouTube'})).toHaveAttribute('href','https://youtube.com/shorts/AOspAzpjMHM?si=90zGVdimkxdlroiZ');
+  await expect(stories.getByRole('link',{name:'Watch on Instagram'})).toHaveAttribute('href','https://www.instagram.com/reel/Db5yXWNvr3O/?knvt=OWtrdmFtdDYyOXJz');
+  await expect(stories.getByRole('link',{name:'Watch on Facebook'})).toHaveAttribute('href','https://www.facebook.com/share/v/1AJeA1URiU/');
+  await stories.getByRole('button',{name:'Play FM Builders project showcase'}).click();
+  await expect(page.getByRole('dialog',{name:'FM Builders project showcase'})).toBeVisible();
   await expect.poll(()=>stories.locator('video').evaluate((video:HTMLVideoElement)=>video.currentTime)).toBeGreaterThan(0);
   await page.keyboard.press('Escape');
   await expect(stories.locator('video')).toHaveCount(0);
@@ -219,12 +218,12 @@ test('homeowner videos play and reflect admin publishing',async({page,request})=
   const published=await isAccepted(await send(page.request,'/api/admin/content',{...testimony,...draft,action:'publish'}),200);
   await page.route('https://www.youtube-nocookie.com/**',route=>route.fulfill({body:'Fixture player'}));
   await page.goto('/');
-  await expect(stories.getByRole('listitem')).toHaveCount(1);
-  await stories.getByRole('button',{name:title}).click();
+  await expect(stories.getByRole('listitem')).toHaveCount(4);
+  await stories.getByRole('button',{name:'Play '+title}).click();
   await expect(page.getByRole('dialog',{name:title}).locator('iframe')).toHaveAttribute('src','https://www.youtube-nocookie.com/embed/ABCDEFGHIJK?autoplay=1');
   await isAccepted(await send(page.request,'/api/admin/content',{...testimony,...published,action:'unpublish'}),200);
   await page.reload();
-  await expect(stories.getByRole('listitem')).toHaveCount(4);
+  await expect(stories.getByRole('listitem')).toHaveCount(3);
 });
 
 test('owner can edit extras, remove extras and change package rates',async({page})=>{

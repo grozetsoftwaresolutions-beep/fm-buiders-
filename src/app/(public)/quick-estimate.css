@@ -11,7 +11,16 @@
 .quick-estimate-form button { width:100%; }
 .quick-estimate-form .muted { font-size:.86rem; margin:0; }
 .quick-optional { color:var(--muted); font-weight:500; }
-@media(max-width:800px) {
+@media (width > 900px) {
+  .section.quick-estimate { padding-block:clamp(24px,4vh,40px); }
+  .quick-estimate-layout { scroll-margin-top:88px; }
+  .quick-estimate-photo img { object-position:50% 65%; }
+  .quick-estimate-card { padding-block:clamp(20px,3vh,26px); }
+  .quick-estimate-card > p { margin-bottom:14px; }
+  .quick-estimate-form.form-stack { gap:10px; }
+  .quick-estimate-form textarea { height:72px; }
+}
+@media (max-width:900px) {
   .quick-estimate-layout { grid-template-columns:minmax(0,1fr); }
   .quick-estimate-photo { min-height:clamp(215px,53vw,360px); }
 }

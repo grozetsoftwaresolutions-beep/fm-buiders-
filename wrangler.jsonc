@@ -1,0 +1,23 @@
+{
+  "name": "fm-builders",
+  "main": "cloudflare/worker.mjs",
+  "compatibility_date": "2026-12-09",
+  "workers_dev": true,
+  "preview_urls": false,
+  "secrets": {
+    "required": ["APP_ORIGIN", "DATABASE_URL"]
+  },
+  "containers": [
+    {
+      "class_name": "FMBuildersContainer",
+      "scheduling_policy": "durable_object",
+      "images": {"base": {"dockerfile": "./Dockerfile"}}
+    }
+  ],
+  "durable_objects": {
+    "bindings": [{"name": "FM_BUILDERS", "class_name": "FMBuildersContainer"}]
+  },
+  "exports": {
+    "FMBuildersContainer": {"type": "durable-object", "storage": "sqlite"}
+  }
+}

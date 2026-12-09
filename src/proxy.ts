@@ -6,7 +6,7 @@ export function proxy(request: NextRequest) {
   const csp = [
     "default-src 'self'", "base-uri 'self'", "object-src 'none'", "frame-ancestors 'none'", "form-action 'self'",
     "img-src 'self' data:", "font-src 'self'",
-    ...(request.nextUrl.pathname === '/' ? ["frame-src https://www.youtube-nocookie.com"] : []),
+    ...(['/', '/about'].includes(request.nextUrl.pathname) ? ["frame-src https://www.youtube-nocookie.com"] : []),
     "script-src 'self' 'nonce-" + nonce + "'" + (dev ? " 'unsafe-eval'" : ''),
     "style-src 'self' 'unsafe-inline'", "connect-src 'self'" + (dev ? ' ws: wss:' : ''),
   ].join('; ');

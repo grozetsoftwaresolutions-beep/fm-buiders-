@@ -4,7 +4,6 @@ import Image from 'next/image';
 import {WhatsAppEstimate} from '@/components/whatsapp-estimate';
 import './quick-estimate.css';
 import aboutStyles from './home-about.module.css';
-import approachStyles from './home-building-approach.module.css';
 import { Calculator } from 'lucide-react';
 import {HomeStats} from '@/components/home-stats';
 import { company, entries, entry, intakeEnabled } from '@/lib/content';
@@ -19,17 +18,22 @@ import {HomeSocial} from '@/components/home-social';
 import {HomeVendors} from '@/components/home-vendors';
 import {HomeHandover} from '@/components/home-handover';
 import {HomeProjects} from '@/components/home-projects';
-import {HomeownerStories,type StoryVideo} from '@/components/homeowner-stories';
-import {youtubeStoryEmbed} from '@/lib/homeowner-videos';
-import {safeLink} from '@/lib/content-schema';
+import {HomeownerStories} from '@/components/homeowner-stories';
+import {homeownerStoryVideos} from '@/lib/homeowner-videos';
 import { Blocks, Consultation, Faq, ReasonCards, ServiceCards } from '@/components/common';
 
-const sampleStories:StoryVideo[] = [
-  { id:'site-preparation',title:'Site preparation',poster:'/images/construction/site-structure.webp' },
-  { id:'brickwork',title:'Brickwork in progress',poster:'/images/construction/brickwork.webp' },
-  { id:'finish-review',title:'Reviewing the finishes',poster:'/images/construction/inspection.webp' },
-  { id:'home-tour',title:'A finished home',poster:'/images/free-estimate-house.webp' },
-].map(story=>({...story,caption:'Sample clip',sample:'/videos/homeowner-sample-'+story.id+'.webm'}));
+const processPhotos = [
+  [
+    { number:'1', title:'Consultation', image:'consultation', alt:'Two people reviewing floor plans across a desk' },
+    { number:'2', title:'Site requirements', image:'survey', alt:'A surveyor taking measurements with a total station' },
+    { number:'3–4', title:'Planning and estimating', image:'planning', alt:'Hands reviewing architectural drawings and working with a calculator' },
+  ],
+  [
+    { number:'5', title:'Construction', image:'construction', alt:'The concrete structure of a building under construction' },
+    { number:'6', title:'Quality and finishing', image:'quality', alt:'An engineer checking a wall with a spirit level' },
+    { number:'7', title:'Handover', image:'handover', alt:'A set of keys being passed to a new homeowner' },
+  ],
+] as const;
 
 export async function generateMetadata():Promise<Metadata>{
   const [c,home]=await Promise.all([company(),entry('page','home')]);
@@ -38,23 +42,9 @@ export async function generateMetadata():Promise<Metadata>{
   return {title:{absolute:title},description,alternates:{canonical:absolute('/')},openGraph:{title,description,images:[absolute(home?.published.images[0]?mediaSrc(home.published.images[0],1200):desktopHero)]}};
 }
 export default async function Home() {
-  const [c,home,projects,testimonials,faqs,enabled,managed,videoTestimonials]=await Promise.all([
-    company(),entry('page','home'),entries('project',{size:6}),entries('testimonial',{size:3}),entries('faq',{size:24}),intakeEnabled(),entries('service',{size:40}),entries('testimonial',{size:40,withLink:true}),
+  const [c,home,projects,testimonials,faqs,enabled,managed,storyVideos]=await Promise.all([
+    company(),entry('page','home'),entries('project',{size:6}),entries('testimonial',{size:3}),entries('faq',{size:24}),intakeEnabled(),entries('service',{size:40}),homeownerStoryVideos(),
   ]);
-  const publishedVideos=videoTestimonials.filter(({published})=>published.link&&safeLink(published.link));
-  const coverImages=await publicImages(publishedVideos.flatMap(({published})=>published.images.slice(0,1)));
-  const covers=new Set(coverImages.map(image=>image.id));
-  const storyVideos:StoryVideo[]=publishedVideos.map(({id,published},index)=>{
-    const cover=published.images[0];
-    return {
-      id,
-      title:published.title,
-      caption:published.locality,
-      poster:cover&&covers.has(cover)?mediaSrc(cover,768):sampleStories[index%sampleStories.length].poster,
-      href:published.link,
-      embed:youtubeStoryEmbed(published.link),
-    };
-  });
   const [heroImage]=await publicImages(home?.published.images.slice(0,1)??[]);
   const cards=services.slice(0,8).map(service=>{const edit=managed.find(item=>item.slug===service.slug)?.published;return edit?{...service,title:edit.title,summary:edit.summary||service.summary}:service;});
   const questions=faqs.filter(f=>!f.published.contexts.length||f.published.contexts.includes('home')).map(f=>[f.published.title,f.published.summary] as const);
@@ -74,7 +64,7 @@ export default async function Home() {
     <section className="section quick-estimate" aria-labelledby="quick-estimate-title">
       <div className="wrap quick-estimate-layout">
         <figure className="quick-estimate-photo">
-          <Image src="/images/free-estimate-house.webp" alt="Illustration of a contemporary Tamil Nadu home with a shaded balcony and landscaped entrance" fill sizes="(max-width: 800px) 94vw, 44vw"/>
+          <Image src="/images/free-estimate-house.webp" alt="Illustration of a contemporary Tamil Nadu home with a shaded balcony and landscaped entrance" fill sizes="(max-width: 900px) 94vw, 44vw"/>
           <figcaption>Architectural illustration</figcaption>
         </figure>
         <div className="quick-estimate-card">
@@ -84,7 +74,7 @@ export default async function Home() {
         </div>
       </div>
     </section>
-    <HomeownerStories videos={storyVideos.length?storyVideos:sampleStories}/>
+    <HomeownerStories videos={storyVideos}/>
     <section className={`section ${aboutStyles.section}`} aria-labelledby="home-about-title">
       <div className="wrap">
         <p className="eyebrow">About us</p>
@@ -110,8 +100,17 @@ export default async function Home() {
     <section className="section section-sky" aria-labelledby="home-process-title"><div className="wrap story-grid">
       <div>
         <h2 id="home-process-title">Know what happens at every stage.</h2>
-        <Image className="home-process-image" src="/images/home-construction-process.webp" alt="" width={1440} height={960}
-          sizes="(max-width: 880px) 92vw, (max-width: 1440px) 44vw, 610px"/>
+        <div className="home-process-photos">
+          {processPhotos.map(row=><div className="home-process-photo-row" key={row[0].number}>
+            {row.map(({number,title,image,alt})=><figure key={image}>
+              <figcaption><span>{number}</span>{title}</figcaption>
+              <div className="home-process-photo">
+                <Image src={'/images/home-process/'+image+'.webp'} alt={alt} fill
+                  sizes="(max-width: 880px) 46vw, (max-width: 1440px) 22vw, 305px"/>
+              </div>
+            </figure>)}
+          </div>)}
+        </div>
       </div>
       <ol className="timeline">{process.map(([title,text])=><li key={title}><div><h3>{title}</h3><p>{text}</p></div></li>)}</ol>
     </div></section>
@@ -119,17 +118,6 @@ export default async function Home() {
       <ReasonCards showPhotos/>
       <p className="reason-photo-note">Illustrative imagery. <a href="https://commons.wikimedia.org/wiki/File:Employee_Volunteer_CSR_PotholeRaja.jpg">Community photo by Bprathap79</a>, cropped, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
     </div></section>
-    <section className="section section-sky" aria-labelledby="home-building-approach-title">
-      <div className={`wrap split ${approachStyles.layout}`}>
-        <Image className={approachStyles.photo} src="/images/fm-builders-professional-gathering.webp"
-          alt="Group photo at a professional gathering" width={1440} height={1005}
-          sizes="(max-width: 610px) 92vw, (max-width: 1440px) 44vw, 685px"/>
-        <div>
-          <h2 id="home-building-approach-title">How we work with you.</h2>
-          <p>At FM Builders, good construction starts with people working together. Our civil engineering team listens to how you want to live in your home, agrees on the scope with you, and keeps you informed as the work progresses. We review key details on site and walk through the finished home with you at handover.</p>
-        </div>
-      </div>
-    </section>
     <HomeSocial/>
     <HomeVendors/>
     {testimonials.length>0&&<section className="section"><div className="wrap"><h2>What clients say</h2><div className="reason-grid">{testimonials.map(t=><figure key={t.id}><blockquote>{t.published.summary}</blockquote><figcaption>{t.published.title}</figcaption>{t.published.link&&<a href={t.published.link}>Watch testimonial</a>}</figure>)}</div></div></section>}

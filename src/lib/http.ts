@@ -5,6 +5,7 @@ export const digest = (text: string) => createHash('sha256').update(text).digest
 export const secretToken = () => randomBytes(32).toString('base64url');
 export const opaque = /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i;
 export const origin = () => process.env.APP_ORIGIN || 'http://localhost:3000';
+const loopbackHosts = new Set(['localhost', '127.0.0.1', '[::1]']);
 
 export class HttpError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -24,7 +25,17 @@ export async function handle(fn: () => Promise<Response>) {
 }
 
 export function sameOrigin(request: Request) {
-  if (request.headers.get('origin') !== new URL(origin()).origin) throw new HttpError(403, 'Request origin could not be verified.');
+  const configured = new URL(origin());
+  const supplied = request.headers.get('origin');
+  if (supplied === configured.origin) return;
+
+  const local = supplied ? URL.parse(supplied) : null;
+  if (configured.protocol === 'http:' && loopbackHosts.has(configured.hostname) &&
+      local?.protocol === 'http:' && loopbackHosts.has(local.hostname) &&
+      supplied === local.origin && request.headers.get('host') === local.host &&
+      (process.env.NODE_ENV === 'development' || local.port === configured.port)) return;
+
+  throw new HttpError(403, 'Request origin could not be verified.');
 }
 
 export async function readRequest(request: Request, max = 128_000) {

@@ -21,6 +21,8 @@ import {publicImages} from '@/lib/media';
 import {Structured,absolute} from '@/components/structured';
 import {mediaSrc} from '@/lib/paths';
 import {ConstructionPhotos,serviceStory,type PhotoStory} from '@/components/construction-photos';
+import {HomeownerStories} from '@/components/homeowner-stories';
+import {homeownerStoryVideos} from '@/lib/homeowner-videos';
 
 type Query=Record<string,string|string[]|undefined>;
 type Props={params:Promise<{parts:string[]}>;searchParams:Promise<Query>};
@@ -119,23 +121,20 @@ async function DirectoryDetail({root,slug}:{root:Directory;slug:string}) {
 }
 
 async function About() {
-  const [c,item]=await Promise.all([company(),entry('page','about')]);
+  const [c,item,storyVideos]=await Promise.all([company(),entry('page','about'),homeownerStoryVideos()]);
   const [portrait]=await publicImages(c.portrait?[c.portrait]:[]);
   const affiliationLogos=new Map<string,string>(founderAffiliations.map(([name,,logo])=>[name.toLowerCase(),logo]));
   const affiliations=c.memberships.length
     ?c.memberships.map(name=>[name,'',affiliationLogos.get(name.trim().toLowerCase())] as const)
     :founderAffiliations;
   return <>
-    <PageLead title={item?.published.title||'About FM Builders'} summary={item?.published.summary||'A civil engineering and construction firm based in Kumbakonam, serving clients across the Delta District.'}/>
+    <PageLead className="about-page-lead" title={item?.published.title||'About FM Builders'} summary={item?.published.summary||'A civil engineering and construction firm based in Kumbakonam, serving clients across the Delta District.'}/>
     <section className="section founder-section">
       <div className="wrap founder-grid">
         {portrait?<Asset image={portrait} className="founder-photo" sizes="(max-width: 740px) 88vw, 34vw" showCaption/>:
-          <figure className="founder-photo">
-            {/* The two restored portrait exports are bundled at their display sizes. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/images/farith-ahamed-560.webp" srcSet="/images/farith-ahamed-560.webp 560w, /images/farith-ahamed-1120.webp 1120w"
-              sizes="(max-width: 740px) 88vw, 34vw" alt={c.founder} width={1120} height={1400} loading="lazy"/>
-            <figcaption>Portrait restored from the company brochure</figcaption>
+          <figure className="founder-photo founder-photo-circle">
+            <Image src="/images/founder-portrait.webp" sizes="(max-width: 740px) 88vw, 34vw"
+              alt={c.founder} width={1200} height={1200}/>
           </figure>}
         <div className="founder-copy">
           <p className="eyebrow">Founder &amp; civil engineer</p>
@@ -149,20 +148,29 @@ async function About() {
     </section>
     <section className="section section-sky">
       <div className="wrap">
-        <div className="about-overview"><h2>Planning, engineering and construction</h2>
-          <p>FM Builders coordinates architectural planning, elevation design, estimates, building approval support and structural design. Clients can choose a total contract, a labour contract or civil engineering consultancy according to what the project needs.</p>
-          <p>{c.experience||'The company brochure cites 10 years of experience. It describes a focus on reliable work, clear communication and construction tailored to each client’s site, scope and budget.'}</p>
-          <Blocks item={item}/>
+        <div className="about-overview-row">
+          <div className="about-overview"><h2>Planning, engineering and construction</h2>
+            <p>FM Builders coordinates architectural planning, elevation design, estimates, building approval support and structural design. Clients can choose a total contract, a labour contract or civil engineering consultancy according to what the project needs.</p>
+            <p>{c.experience||'The company brochure cites 10 years of experience. It describes a focus on reliable work, clear communication and construction tailored to each client’s site, scope and budget.'}</p>
+            <Blocks item={item}/>
+          </div>
+          <div className="about-overview-photo">
+            <Image src="/images/about-engineering-site.webp" alt="Two engineers reviewing a blueprint on a construction site"
+              fill sizes="(min-width: 1400px) 480px, 33vw"/>
+          </div>
         </div>
         <div className="split about-values"><div><h2>Our mission</h2><p>{c.mission}</p></div><div><h2>Our vision</h2><p>{c.vision}</p></div></div>
       </div>
     </section>
-    <ConstructionPhotos story="about"/>
+    <HomeownerStories videos={storyVideos}/>
     <section className="section section-sky"><div className="wrap">
       <h2>What guides our work</h2><ReasonCards/>
     </div></section>
-    <section className="section"><div className="wrap split affiliations">
-      <div><h2>Professional and community affiliations</h2><p>{c.memberships.length?'Organisations listed by FM Builders.':'Organisations listed in the company brochure, with dates for historical roles.'}</p></div>
+    <section className="section affiliations-section" aria-labelledby="affiliations-title"><div className="wrap split affiliations">
+      <h2 id="affiliations-title">Professional and community affiliations</h2>
+      <Image className="affiliation-photo" src="/images/fm-builders-professional-gathering.webp"
+        alt="Group photo at a professional gathering" width={1440} height={1005}
+        sizes="(max-width: 610px) 92vw, (max-width: 1400px) 44vw, 605px"/>
       <ul>{affiliations.map(([name,role,logo])=><li key={name}>
         <div><strong>{name}</strong>{role&&<span>{role}</span>}</div>
         {logo&&<Image className="affiliation-logo" src={'/images/affiliations/'+logo+'.webp'} alt="" width={78} height={36} unoptimized/>}

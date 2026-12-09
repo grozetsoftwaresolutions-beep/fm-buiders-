@@ -68,6 +68,20 @@
   color:var(--muted);
 }
 
+@media (min-width:901px) {
+  .gallery {
+    max-width:calc(3.6 * clamp(226px,100svh - 464px,366px) + 22px);
+    margin-inline:auto;
+  }
+
+  .photo { aspect-ratio:9 / 5; }
+  .photo:first-child img { object-position:center 46%; }
+  .photo:last-child img { object-position:center top; }
+
+  .icon { width:32px; height:32px; margin-bottom:8px; }
+  .icon svg { width:18px; height:18px; }
+}
+
 @media (max-width:600px) {
   .gallery,.details { grid-template-columns:1fr; }
 }

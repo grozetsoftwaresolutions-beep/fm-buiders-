@@ -52,8 +52,8 @@ export async function Footer() {
 export function Breadcrumb({title,parent}:{title:string;parent?:{label:string;href:string}}) {
   return <nav className="breadcrumb" aria-label="Breadcrumb"><Link href="/">Home</Link>{parent&&<><span aria-hidden="true">/</span><Link href={parent.href}>{parent.label}</Link></>}<span aria-hidden="true">/</span><span aria-current="page">{title}</span></nav>;
 }
-export function PageLead({title,summary,parent,children}:{title:string;summary?:string;parent?:{label:string;href:string};children?:ReactNode}) {
-  return <section className="page-lead grid-paper"><div className="wrap"><Breadcrumb title={title} parent={parent}/><h1>{title}</h1>{summary&&<p>{summary}</p>}{children}</div></section>;
+export function PageLead({title,summary,parent,children,className}:{title:string;summary?:string;parent?:{label:string;href:string};children?:ReactNode;className?:string}) {
+  return <section className={className?'page-lead grid-paper '+className:'page-lead grid-paper'}><div className="wrap"><Breadcrumb title={title} parent={parent}/><h1>{title}</h1>{summary&&<p>{summary}</p>}{children}</div></section>;
 }
 export function Blocks({item}:{item?:Entry|null}) {
   if (!item?.published.blocks.length) return null;

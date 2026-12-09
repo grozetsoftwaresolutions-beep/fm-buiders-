@@ -4,12 +4,13 @@ const photos = {
   brickwork: {src:'/images/construction/brickwork.webp',alt:'Brick masonry in progress on a building site',caption:'Masonry and wall construction'},
   inspection: {src:'/images/construction/inspection.webp',alt:'Civil engineering professionals reviewing drawings on a construction site',caption:'Site review and quality checks'},
   finishes: {src:'/images/construction/finishes.webp',alt:'Close-up of timber and stone finishes on a residential site',caption:'Materials and finishing details'},
+  finishedHouse: {src:'/images/construction/finished-house.webp',alt:'White house with a dark tiled roof and palm trees in the front garden',caption:'Materials and finishing details'},
   courtyard: {src:'/images/construction/courtyard.webp',alt:'Contemporary South Indian home with a shaded, planted courtyard',caption:'Daylight, shade and ventilation'},
 } as const;
 
 type Photo = keyof typeof photos;
 const stories = {
-  home: {title:'From drawing board to building site', sequence:['structure','inspection','finishes']},
+  home: {title:'From drawing board to building site', sequence:['structure','inspection','finishedHouse']},
   about: {title:'Engineering on site', sequence:['inspection','structure','brickwork']},
   design: {title:'Planning and detailing', sequence:['planning','courtyard','finishes']},
   structure: {title:'From drawings to structure', sequence:['structure','inspection','brickwork']},

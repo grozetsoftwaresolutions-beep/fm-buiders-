@@ -33,7 +33,7 @@ const profiles = [
 export function HomeSocial() {
   return <section className={`section ${styles.section}`} aria-labelledby="home-social-title">
     <div className="wrap">
-      <h2 id="home-social-title">Connect with FM Builders</h2>
+      <h2 id="home-social-title">Connect with <span className={styles.headingAccent}>FM Builders</span></h2>
       <ul className={styles.grid}>
         {profiles.map(({platform,account,action,href,icon:Icon,theme})=><li className={`${styles.card} ${theme}`} key={platform}>
           <div className={styles.identity}>

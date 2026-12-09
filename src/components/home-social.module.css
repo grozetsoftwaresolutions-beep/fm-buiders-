@@ -1,6 +1,12 @@
 .section {
   background: linear-gradient(135deg, #fff, #f6fafd);
-  border-block: 1px solid var(--border);
+  border-block-start: 1px solid var(--border);
+}
+
+.headingAccent { color: var(--brand-red); }
+
+@media (min-width: 761px) {
+  .section:global(.section) { padding-block: 40px 30px; }
 }
 
 .grid {

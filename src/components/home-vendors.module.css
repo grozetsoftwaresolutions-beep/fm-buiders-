@@ -4,6 +4,10 @@
   text-align:center;
 }
 
+@media (min-width:761px) {
+  .section:global(.section) { padding-block:30px 40px; }
+}
+
 .section h2 em { color:var(--brand-red); font-style:normal; }
 
 .viewport {

@@ -41,7 +41,11 @@
 @media (min-width:761px) {
   .section:global(.section) { padding-block:clamp(24px,4vh,44px); }
   .grid { align-items:start; margin-top:18px; }
-  .photo { width:min(100%,clamp(300px,calc((100svh - 230px) * 1080 / 1242),450px)); }
+  .photo {
+    /* Align with the About Us label while preserving the grid's height. */
+    top:calc(4px - (0.81rem * 1.6 + 8px + clamp(1.65rem,3vw,2.65rem) * 1.13 + 18px));
+    width:min(100%,clamp(300px,calc((100svh - 230px) * 1080 / 1242),450px));
+  }
 }
 
 @media (max-width:760px) {

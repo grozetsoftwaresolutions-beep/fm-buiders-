@@ -1,0 +1,82 @@
+name: FM Builders Cloudflare
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/cloudflare.yml'
+      - '.dockerignore'
+      - 'Dockerfile'
+      - 'cloudflare/**'
+      - 'wrangler.jsonc'
+      - 'src/**'
+      - 'public/**'
+      - 'package*.json'
+      - 'next.config.ts'
+      - 'tsconfig.json'
+      - 'scripts/standalone.mjs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Linux container
+        run: docker build --platform linux/amd64 -t fm-builders-check .
+      - name: Check the website and its static files
+        run: |
+          docker run -d --rm --name fm-builders-check -p 127.0.0.1:3000:3000 \
+            -e APP_ORIGIN=http://127.0.0.1:3000 fm-builders-check
+          trap 'docker logs fm-builders-check 2>&1; docker stop fm-builders-check >/dev/null' EXIT
+          curl --retry 12 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:3000/robots.txt
+          curl -fsS -o /dev/null http://127.0.0.1:3000/
+          curl -fsS -o /dev/null http://127.0.0.1:3000/admin/login
+          curl -fsS -o /dev/null -r 0-1023 http://127.0.0.1:3000/videos/homeowner-stories/youtube.mp4
+
+  deploy:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: verify
+    runs-on: ubuntu-latest
+    concurrency: fm-builders-cloudflare-production
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Deploy to Cloudflare
+        env:
+          FM_BUILDERS_CONFIG: ${{ secrets.FM_BUILDERS_CONFIG }}
+        run: |
+          umask 077
+          secrets_file="$RUNNER_TEMP/fm-builders-worker-secrets.json"
+          trap 'rm -f "$secrets_file"' EXIT
+          node --input-type=module - "$secrets_file" <<'NODE'
+          import {writeFileSync} from 'node:fs';
+
+          if (!process.env.CLOUDFLARE_ACCOUNT_ID || !process.env.CLOUDFLARE_API_TOKEN) {
+            throw new Error('Set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN in GitHub Actions secrets.');
+          }
+          let config;
+          try { config=JSON.parse(process.env.FM_BUILDERS_CONFIG || '{}'); }
+          catch { throw new Error('FM_BUILDERS_CONFIG must be valid JSON.'); }
+          if (!config || typeof config !== 'object' || Array.isArray(config) || Object.values(config).some(value=>typeof value!=='string')) {
+            throw new Error('FM_BUILDERS_CONFIG must be a JSON object of string values.');
+          }
+          const origin=URL.parse(config.APP_ORIGIN || '');
+          if (origin?.protocol!=='https:' || origin.origin!==config.APP_ORIGIN || !config.DATABASE_URL) {
+            throw new Error('Set the exact HTTPS APP_ORIGIN and pooled DATABASE_URL in FM_BUILDERS_CONFIG.');
+          }
+          if ('DIRECT_DATABASE_URL' in config || 'OWNER_PASSWORD' in config) {
+            throw new Error('Keep migration and owner bootstrap credentials out of the Worker configuration.');
+          }
+          writeFileSync(process.argv[2], JSON.stringify(config), {mode:0o600});
+          NODE
+          unset FM_BUILDERS_CONFIG
+          npx --yes wrangler@4.172.1 deploy --secrets-file "$secrets_file"

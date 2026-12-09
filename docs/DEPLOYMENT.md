@@ -1,5 +1,25 @@
 # Deployment and operations
 
+## Cloudflare Containers via GitHub Actions
+
+The Linux container runs the standalone Next.js server on port 3000. The Worker forwards the site's requests to it and passes runtime secrets to Node. The [Cloudflare workflow](../.github/workflows/cloudflare.yml) builds and checks the container on `main`. A manual run also deploys it.
+
+1. Enable the [Workers Paid plan](https://developers.cloudflare.com/containers/platform/pricing/) and set up your account's `workers.dev` subdomain. The default first address is `https://fm-builders.<your-subdomain>.workers.dev`. A [custom domain](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/) can be attached in the Worker settings.
+2. Prepare the production Neon database. Apply migrations using your direct migration connection and bootstrap the owner once if the database has no owner. Grant the app runtime role its permissions separately as described below.
+3. In the GitHub repository, open **Settings → Secrets and variables → Actions**. Create `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, and `FM_BUILDERS_CONFIG` as repository secrets. Use an account-scoped [Cloudflare deployment token](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/) with the permissions for Workers and Containers in that account. Set `FM_BUILDERS_CONFIG` to a JSON object of strings, starting with:
+
+   ```json
+   {
+     "APP_ORIGIN": "https://fm-builders.<your-subdomain>.workers.dev",
+     "DATABASE_URL": "<pooled production Neon URL>"
+   }
+   ```
+
+   For a custom domain, use its exact HTTPS origin without a trailing slash and attach it to the Worker. Add the optional R2, notification, and retention variables from `.env.example` as features are enabled. Resume uploads require a configured scanner that the container can reach. Keep `DIRECT_DATABASE_URL` and the bootstrap password in the migration or bootstrap environment.
+4. Open **Actions → FM Builders Cloudflare → Run workflow**, select `main`, and run it. Check the deployed public page, `/admin/login`, and the calculator before enabling live intake or indexing.
+
+For a manual deployment from a machine with Docker, sign in with `npx wrangler@4.172.1 login` and run `npx wrangler@4.172.1 deploy --secrets-file <path-to-runtime-secrets.json>`. Keep the secrets file outside the repository. The [Cloudflare Containers documentation](https://developers.cloudflare.com/containers/get-started/) describes the Docker and deploy requirements.
+
 ## Local, staging and production
 
 Use Node.js 22.14 or later. Install with `npm ci`, verify with the commands in the root README, and generate the Node standalone build with `npm run build`. Deploy only to an approved Node host that supports persistent network access to Neon, Cloudflare R2 and the configured private scanner service. The build traces native libraries for the build platform. Package the static folders into the standalone directory with the repository helper. Build on the same OS and architecture used for hosting.
