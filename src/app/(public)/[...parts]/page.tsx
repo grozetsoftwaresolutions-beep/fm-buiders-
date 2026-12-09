@@ -186,7 +186,7 @@ async function ServicePage({slug}:{slug?:string}) {
     const item=managed.find(row=>row.slug===s.slug)?.published;
     return item?{...s,title:item.title,summary:item.summary||s.summary}:s;
   });
-  if(!slug)return <><PageLead title={baseTitles.services} summary="Planning, engineering, construction and consulting for your project."/>
+  if(!slug)return <><PageLead className="services-page-lead" title={baseTitles.services} summary="Planning, engineering, construction and consulting for your project."/>
     {Array.from(new Set(visible.map(s=>s.group))).map((group,i)=><section className={'section '+(i%2?'section-sky':'')} key={group}><div className="wrap"><h2>{group}</h2><ServiceCards items={visible.filter(s=>s.group===group)}/></div></section>)}
     <ConstructionPhotos story="construction"/>
     <Consultation/></>;
