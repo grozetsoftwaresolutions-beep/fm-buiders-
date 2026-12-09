@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import net from 'node:net';
 import { GetObjectCommand, PutObjectCommand, DeleteObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { fileTypeFromBuffer } from 'file-type';
-import sharp, { type OutputInfo } from 'sharp';
+import { prepareUploadImage, resizeReportLogo } from './image-processing';
 import { db } from './db';
 import { HttpError } from './http';
 
@@ -77,18 +77,17 @@ export async function uploadImage(file: File, actor:string,fields:{alt:string;ca
   const type=await fileTypeFromBuffer(bytes);
   if (!type || !['image/jpeg','image/png','image/webp','image/avif'].includes(type.mime)) throw new HttpError(415,'Choose a JPEG, PNG, WebP or AVIF image.');
   await scan(bytes);
-  const pipeline=sharp(bytes,{limitInputPixels: 40_000_000,failOn:'warning'}).autoOrient();
-  let info: OutputInfo;
-  try { ({info}=await pipeline.clone().resize({width:480,withoutEnlargement:true}).webp({quality:82}).toBuffer({resolveWithObject:true})); }
+  let image;
+  try { image=await prepareUploadImage(bytes,widths[0]); }
   catch { throw new HttpError(422,'The image could not be decoded.'); }
   const key='images/'+randomUUID();
   const sql=db();
   const [asset]=await sql`INSERT INTO media(kind,state,object_key,alt,caption,rights,actor,metadata)
     VALUES ('IMAGE','PENDING',${key},${fields.alt},${fields.caption},${fields.rights},${actor},
-      ${sql.json({widths,width:info.width,height:info.height,bytes:bytes.length,checksum:checksum(bytes)})}) RETURNING id`;
+      ${sql.json({widths,width:image.width,height:image.height,bytes:bytes.length,checksum:checksum(bytes)})}) RETURNING id`;
   try {
     for (const width of widths) {
-      const variant=await pipeline.clone().resize({width,withoutEnlargement:true}).webp({quality:82}).toBuffer();
+      const variant=await image.variant(width);
       await put('MEDIA',variantKey(key,width),variant,'image/webp');
     }
     await sql`UPDATE media SET state='CLEAN' WHERE id=${asset.id}`;
@@ -124,5 +123,5 @@ export async function reportLogo(id:string) {
   if(!asset)return undefined;
   const stream=await assetObject('MEDIA',variantKey(asset.object_key,480));
   const data=await new Response(stream).arrayBuffer();
-  return sharp(Buffer.from(data)).resize({width:200,height:120,fit:'inside',withoutEnlargement:true}).png().toBuffer();
+  return resizeReportLogo(Buffer.from(data));
 }

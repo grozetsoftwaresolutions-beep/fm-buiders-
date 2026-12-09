@@ -4,4 +4,5 @@ import typescript from 'eslint-config-next/typescript';
 
 export default defineConfig([...next, ...typescript, globalIgnores([
   '.next/**', 'next-env.d.ts', '.npm-cache/**', 'test-results/**', 'playwright-report/**', 'artifacts/**',
+  '.cloudflare/**', '.vinext/**', 'dist/**',
 ])]);
