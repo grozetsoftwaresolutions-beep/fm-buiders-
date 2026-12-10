@@ -23,6 +23,7 @@ import {mediaSrc} from '@/lib/paths';
 import {sampleProjectPhotos} from '@/lib/sample-project-photos';
 import {ProjectPhotoGrid} from '@/components/project-photo-grid';
 import {ProjectsShowcase} from '@/components/projects-showcase';
+import {ProjectDetailLayout} from '@/components/project-detail-hero';
 import {ConstructionPhotos,serviceStory,type PhotoStory} from '@/components/construction-photos';
 import {HomeownerStories} from '@/components/homeowner-stories';
 import {ServicesShowcase} from '@/components/services-showcase';
@@ -114,17 +115,30 @@ async function DirectoryDetail({root,slug}:{root:Directory;slug:string}) {
   const images=await publicImages(data.images);
   const fallbackPhoto=root==='projects'&&!images.length?sampleProjectPhotos[slug]:undefined;
   const related=root==='careers'?[]:(await entries(directories[root].kind,{size:4})).filter(x=>x.slug!==slug).slice(0,3);
+  const galleryNode=images.length>0?<Gallery images={images}/>:fallbackPhoto?<ProjectPhotoGrid photos={fallbackPhoto.gallery}/>:null;
   return <>
     <Structured data={{'@type':'BreadcrumbList',itemListElement:[['Home','/'],[baseTitles[root],'/'+root],[data.title,'/'+root+'/'+slug]].map(([name,path],i)=>({'@type':'ListItem',position:i+1,name,item:absolute(path)}))}}/>
     {root==='careers'&&openJob(item)&&<Structured data={{'@type':'JobPosting',title:data.title,description:[data.summary,...data.blocks.map(block=>block.body)].join(' '),datePosted:item.published_at.toISOString(),validThrough:data.closing,hiringOrganization:{'@type':'Organization',name:(await company()).title},jobLocation:{'@type':'Place',address:{'@type':'PostalAddress',addressLocality:data.locality,addressCountry:'IN'}}}}/>}
-    <PageLead title={data.title} summary={data.summary} parent={{label:baseTitles[root],href:'/'+root}}/>
-    <section className="section"><div className="wrap">
-      {root==='projects'&&<p className="entry-meta">{[data.locality,data.type,data.status.toLowerCase(),data.plot&&'Plot '+data.plot,data.built&&'Built-up '+data.built].filter(Boolean).join(' · ')}</p>}
-      {root==='careers'&&<p className="entry-meta">{[data.locality,data.type,data.closing&&'Applications close '+data.closing].filter(Boolean).join(' · ')}</p>}
-      <Blocks item={item}/>{data.link&&<p><a className="text-link" href={data.link}>Read the related source</a></p>}
-      {images.length>0?<Gallery images={images}/>:fallbackPhoto&&<ProjectPhotoGrid photos={fallbackPhoto.gallery}/>}
-      {root==='careers'&&<div className="panel form-panel"><h2>{openJob(item)?'Apply for this role':'Applications closed'}</h2><ApplicationForm job={slug} enabled={openJob(item)&&resumeReady()&&await intakeEnabled()}/></div>}
-    </div></section>
+    {root==='projects'?<ProjectDetailLayout
+      slug={slug}
+      title={data.title}
+      summary={data.summary}
+      locality={data.locality}
+      type={data.type}
+      status={data.status}
+      plot={data.plot}
+      built={data.built}
+      gallery={galleryNode}
+      details={<><Blocks item={item}/>{data.link&&<p><a className="text-link" href={data.link}>Read the related source</a></p>}</>}
+    />:<>
+      <PageLead title={data.title} summary={data.summary} parent={{label:baseTitles[root],href:'/'+root}}/>
+      <section className="section"><div className="wrap">
+        {root==='careers'&&<p className="entry-meta">{[data.locality,data.type,data.closing&&'Applications close '+data.closing].filter(Boolean).join(' · ')}</p>}
+        <Blocks item={item}/>{data.link&&<p><a className="text-link" href={data.link}>Read the related source</a></p>}
+        {galleryNode}
+        {root==='careers'&&<div className="panel form-panel"><h2>{openJob(item)?'Apply for this role':'Applications closed'}</h2><ApplicationForm job={slug} enabled={openJob(item)&&resumeReady()&&await intakeEnabled()}/></div>}
+      </div></section>
+    </>}
     {related.length>0&&<section className="section section-sky"><div className="wrap"><h2>Also explore</h2><EntryCards items={related} base={'/'+root}/></div></section>}
     <ConstructionPhotos story={directoryStories[root]}/>
     {root!=='careers'&&<Consultation href={root==='projects'?'/contact?project='+slug:'/contact'}/>}

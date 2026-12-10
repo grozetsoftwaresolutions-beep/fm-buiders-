@@ -1,0 +1,118 @@
+.headerBand {
+  background: linear-gradient(135deg, #081624 0%, #102a45 60%, #163d61 100%);
+  color: #ffffff;
+  padding-block: 22px 26px;
+}
+
+.breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  font-size: 0.85rem;
+  color: #b7cadb;
+  margin-bottom: 10px;
+}
+
+.breadcrumb a {
+  color: #e6f0f8;
+  text-decoration: none;
+}
+
+.breadcrumb a:hover {
+  text-decoration: underline;
+}
+
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 28px;
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(1.55rem, 2.7vw, 2.2rem);
+  line-height: 1.18;
+  color: #ffffff;
+}
+
+.summary {
+  margin: 8px 0 0;
+  max-width: 66ch;
+  font-size: 0.96rem;
+  line-height: 1.55;
+  color: #d2e1ee;
+}
+
+.quoteBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 10px;
+  background: #a52721;
+  color: #ffffff;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.quoteBtn:hover {
+  background: #c2312a;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px rgba(165, 39, 33, 0.3);
+}
+
+.metaPills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #eef5fb;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.pillStatus {
+  background: #10804c;
+  border-color: #169c5d;
+  color: #ffffff;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.galleryBand {
+  padding-block: 26px 12px;
+  background: #f7fafd;
+  border-bottom: 1px solid #dfebf3;
+}
+
+.galleryBand :global(.entry-grid) {
+  margin-top: 0;
+}
+
+.detailsBand {
+  padding-block: 34px 44px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quoteBtn {
+    transition: none !important;
+  }
+  .quoteBtn:hover {
+    transform: none !important;
+  }
+}
