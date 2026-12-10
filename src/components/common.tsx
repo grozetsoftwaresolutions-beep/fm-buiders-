@@ -9,6 +9,7 @@ import {publicImages,type PublicImage} from '@/lib/media';
 import {reasons} from '@/lib/brochure';
 import { Nav } from './nav';
 import { brochureLogo,brochureSymbol } from '@/lib/paths';
+import { sampleProjectPhotos } from '@/lib/sample-project-photos';
 
 export function Brand({title,tagline,logo,fullLogo=false}:{title:string;tagline:string;logo?:PublicImage;fullLogo?:boolean}) {
   const taglineText=tagline&&<span className="brand-tagline">{tagline}</span>;
@@ -103,14 +104,17 @@ export function Faq({items}:{items:readonly (readonly [string,string])[]}) {
 }
 export async function EntryCards({items,base}:{items:Entry[];base:string}) {
   const images=new Map((await publicImages(items.flatMap(i=>i.published.images.slice(0,1)))).map(p=>[p.id,p]));
-  return <div className="entry-grid">{items.map(item=><article className="entry-card" key={item.id}>
-    {images.has(item.published.images[0])&&<Asset image={images.get(item.published.images[0])!}/>}
+  return <div className="entry-grid">{items.map(item=>{
+    const asset=images.get(item.published.images[0]);
+    const fallback=base==='/projects'?sampleProjectPhotos[item.slug]:undefined;
+    return <article className="entry-card" key={item.id}>
+    {asset?<Asset image={asset}/>:fallback&&<figure className="asset"><Image src={fallback.src} alt={fallback.alt} width={960} height={600} sizes="(max-width: 720px) 92vw, 31vw"/></figure>}
     <div className="entry-copy">
       {(item.published.locality||item.published.type||item.published.category)&&<p className="entry-meta">{[item.published.locality,item.published.type,item.published.category.replaceAll('-',' ')].filter(Boolean).join(' · ')}</p>}
       <h2><Link href={base+'/'+item.slug}>{item.published.title}</Link></h2><p>{item.published.summary}</p>
       {base==='/projects'&&<p className="entry-meta">{item.published.status.toLowerCase()}</p>}
     </div>
-  </article>)}</div>;
+  </article>;})}</div>;
 }
 export function Empty({children}:{children:ReactNode}) {
   return <div className="empty">{children}</div>;

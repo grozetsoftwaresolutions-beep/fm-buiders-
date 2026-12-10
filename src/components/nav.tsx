@@ -44,7 +44,21 @@ export function Nav({commercial=false}:{commercial?:boolean}) {
     <nav className="main-nav" aria-label="Main navigation" ref={desktop}>
       {primary.map(([label,href])=>{
         const children=subpages(href,commercial);
-        return <div className="nav-group" key={href}>
+        return <div
+          className="nav-group"
+          key={href}
+          onMouseEnter={e=>{
+            if(children.length===0||!window.matchMedia('(hover: hover) and (pointer: fine)').matches)return;
+            desktop.current?.querySelectorAll('details[open]').forEach(item=>{
+              if(!e.currentTarget.contains(item))item.removeAttribute('open');
+            });
+            e.currentTarget.querySelector('details')?.setAttribute('open','');
+          }}
+          onMouseLeave={e=>{
+            if(children.length===0||!window.matchMedia('(hover: hover) and (pointer: fine)').matches)return;
+            e.currentTarget.querySelector('details')?.removeAttribute('open');
+          }}
+        >
           <Link href={href} aria-current={path===href?'page':undefined}>{label}</Link>
           {children.length>0&&<details onKeyDown={e=>{if(e.key==='Escape'){e.currentTarget.removeAttribute('open');e.currentTarget.querySelector('summary')?.focus();}}}>
             <summary aria-label={'More '+label.toLowerCase()}><ChevronDown size={13}/></summary>

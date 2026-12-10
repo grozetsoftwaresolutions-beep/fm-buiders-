@@ -4,6 +4,7 @@ import { ArrowUpRight, CameraOff, MapPin } from 'lucide-react';
 import type { Entry } from '@/lib/content';
 import { publicImages } from '@/lib/media';
 import { mediaSrc } from '@/lib/paths';
+import { sampleProjectPhotos } from '@/lib/sample-project-photos';
 import styles from './home-projects.module.css';
 
 const examples = [
@@ -32,9 +33,11 @@ export async function HomeProjects({projects}:{projects:Entry[]}) {
       <div className={styles.grid}>
         {projects.length?projects.map(({id,slug,published})=>{
           const cover = covers.get(published.images[0]);
+          const fallback = sampleProjectPhotos[slug];
           return <article key={id} className={styles.card}>
             <div className={styles.cover}>
               {cover?<Image src={mediaSrc(cover.id,768)} alt={cover.alt} fill sizes={coverSizes} unoptimized/>:
+                fallback?<Image src={fallback.src} alt={fallback.alt} fill sizes={coverSizes}/>:
                 <div className={styles.noPhoto}><CameraOff size={23} aria-hidden="true"/> Photo unavailable</div>}
               <span className={styles.status}>{projectStatuses[published.status]}</span>
             </div>

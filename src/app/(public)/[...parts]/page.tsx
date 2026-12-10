@@ -20,6 +20,9 @@ import {ImageComparison} from '@/components/image-comparison';
 import {publicImages} from '@/lib/media';
 import {Structured,absolute} from '@/components/structured';
 import {mediaSrc} from '@/lib/paths';
+import {sampleProjectPhotos} from '@/lib/sample-project-photos';
+import {ProjectPhotoGrid} from '@/components/project-photo-grid';
+import {ProjectsShowcase} from '@/components/projects-showcase';
 import {ConstructionPhotos,serviceStory,type PhotoStory} from '@/components/construction-photos';
 import {HomeownerStories} from '@/components/homeowner-stories';
 import {ServicesShowcase} from '@/components/services-showcase';
@@ -88,15 +91,14 @@ async function DirectoryList({root,query}:{root:Directory;query:Query}) {
   const locationFallback=root==='service-areas'&&!items.length&&page===1;
   const filters=new URLSearchParams(Object.entries({q,category,status,type}).filter(([,value])=>value));
   const pageUrl=(n:number)=>'/'+root+'?'+new URLSearchParams({...Object.fromEntries(filters),page:String(n)});
-  return <><PageLead className={root==='careers'?'careers-page-lead':root==='projects'?'projects-page-lead':undefined} title={baseTitles[root]} summary={def.summary}/><section className="section"><div className="wrap">
-    {root==='projects'&&<form className="filter-row" action={'/'+root}>
-      <label>Project status<select name="status" defaultValue={status}><option value="">All statuses</option><option value="COMPLETED">Completed</option><option value="ONGOING">Ongoing</option><option value="PLANNED">Planned</option></select></label>
-        <label>Project type<input name="type" defaultValue={type} maxLength={100}/></label>
-      <button className="button">Apply filters</button>{filters.size>0&&<Link href={'/'+root}>Reset filters</Link>}
-    </form>}
+  if(root==='projects')return <><PageLead className="projects-page-lead" title={baseTitles[root]} summary={def.summary}/>
+    <ProjectsShowcase items={items} status={status} type={type} hasFilters={filters.size>0}/>
+    {(page>1||next.length>0)&&<section className="section"><div className="wrap"><nav className="actions" aria-label="Pagination">{page>1&&<Link href={pageUrl(page-1)}>Previous page</Link>}<span>Page {page}</span>{next.length>0&&<Link href={pageUrl(page+1)}>Next page</Link>}</nav></div></section>}
+    <ConstructionPhotos story={directoryStories[root]}/></>;
+  return <><PageLead className={root==='careers'?'careers-page-lead':undefined} title={baseTitles[root]} summary={def.summary}/><section className="section"><div className="wrap">
     {items.length?<EntryCards items={items} base={'/'+root}/>:locationFallback?<div className="panel"><h2>{c.locality}</h2><p>Contact FM Builders to discuss a site in the {c.region}.</p>{c.areas.length>0&&<ul>{c.areas.map(a=><li key={a}>{a}</li>)}</ul>}<Link className="text-link" href="/contact">{c.quoteLabel}</Link></div>:
-      <Empty><h2>{page>1||filters.size?'No matching results':root==='projects'?'Project profiles are being prepared':root==='careers'?'No open roles at the moment':'No articles published yet'}</h2>
-      <p>{root==='projects'?'For relevant examples, discuss your requirements with our team.':root==='careers'?'Check this page for future vacancies.':'Browse our services and planning options.'}</p><Link className="text-link" href={root==='projects'?'/contact':'/services'}>{root==='projects'?c.quoteLabel:'Explore services'}</Link></Empty>}
+      <Empty><h2>{page>1||filters.size?'No matching results':root==='careers'?'No open roles at the moment':'No articles published yet'}</h2>
+      <p>{root==='careers'?'Check this page for future vacancies.':'Browse our services and planning options.'}</p><Link className="text-link" href="/services">Explore services</Link></Empty>}
     {(page>1||next.length>0)&&<nav className="actions" aria-label="Pagination">{page>1&&<Link href={pageUrl(page-1)}>Previous page</Link>}<span>Page {page}</span>{next.length>0&&<Link href={pageUrl(page+1)}>Next page</Link>}</nav>}
   </div></section>{root!=='careers'&&<ConstructionPhotos story={directoryStories[root]}/>}</>;
 }
@@ -110,6 +112,7 @@ async function DirectoryDetail({root,slug}:{root:Directory;slug:string}) {
   }
   const data=item.published;
   const images=await publicImages(data.images);
+  const fallbackPhoto=root==='projects'&&!images.length?sampleProjectPhotos[slug]:undefined;
   const related=root==='careers'?[]:(await entries(directories[root].kind,{size:4})).filter(x=>x.slug!==slug).slice(0,3);
   return <>
     <Structured data={{'@type':'BreadcrumbList',itemListElement:[['Home','/'],[baseTitles[root],'/'+root],[data.title,'/'+root+'/'+slug]].map(([name,path],i)=>({'@type':'ListItem',position:i+1,name,item:absolute(path)}))}}/>
@@ -119,7 +122,7 @@ async function DirectoryDetail({root,slug}:{root:Directory;slug:string}) {
       {root==='projects'&&<p className="entry-meta">{[data.locality,data.type,data.status.toLowerCase(),data.plot&&'Plot '+data.plot,data.built&&'Built-up '+data.built].filter(Boolean).join(' · ')}</p>}
       {root==='careers'&&<p className="entry-meta">{[data.locality,data.type,data.closing&&'Applications close '+data.closing].filter(Boolean).join(' · ')}</p>}
       <Blocks item={item}/>{data.link&&<p><a className="text-link" href={data.link}>Read the related source</a></p>}
-      {images.length>0&&<Gallery images={images}/>}
+      {images.length>0?<Gallery images={images}/>:fallbackPhoto&&<ProjectPhotoGrid photos={fallbackPhoto.gallery}/>}
       {root==='careers'&&<div className="panel form-panel"><h2>{openJob(item)?'Apply for this role':'Applications closed'}</h2><ApplicationForm job={slug} enabled={openJob(item)&&resumeReady()&&await intakeEnabled()}/></div>}
     </div></section>
     {related.length>0&&<section className="section section-sky"><div className="wrap"><h2>Also explore</h2><EntryCards items={related} base={'/'+root}/></div></section>}

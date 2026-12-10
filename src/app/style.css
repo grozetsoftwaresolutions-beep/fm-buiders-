@@ -174,6 +174,11 @@ details[open] > summary::after { content:'−'; }
 .gallery-button img { width:100%; height:auto; aspect-ratio:4/3; object-fit:cover; }
 .lightbox { width:min(880px,93vw); border:1px solid var(--border); border-radius:10px; padding:16px; color:var(--text); }
 .lightbox img { width:100%; height:auto; max-height:68vh; object-fit:contain; margin-top:10px; }
+.lightbox-stage { position:relative; }
+.lightbox-arrow { display:none; position:absolute; top:50%; transform:translateY(-50%); width:40px; height:40px; border-radius:999px; border:1px solid #ffffff4d; background:#081624b8; color:#fff; place-items:center; cursor:pointer; z-index:2; }
+.lightbox-arrow-left { left:8px; }
+.lightbox-arrow-right { right:8px; }
+@media (max-width:740px) { .lightbox-arrow { display:inline-grid; } }
 .form-panel { max-width:760px; margin-top:24px; }
 .form-stack { display:grid; gap:15px; align-content:start; }
 .form-stack > .button { justify-self:start; }
