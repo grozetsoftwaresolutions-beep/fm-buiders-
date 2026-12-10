@@ -9,7 +9,7 @@ import {families,type Family} from '@/lib/estimate';
 import {company,entries,entry,intakeEnabled,openJob,publishedAlias} from '@/lib/content';
 import {services,faq,aftercare,founderTimeline,founderAffiliations} from '@/lib/brochure';
 import {legalPaths} from '@/lib/paths';
-import {opaque,origin} from '@/lib/http';
+import {origin} from '@/lib/http';
 import {resumeReady} from '@/lib/storage';
 import {Asset,Blocks,Channels,Consultation,Empty,EntryCards,Faq,PageLead,ReasonCards,ServiceCards} from '@/components/common';
 import {ApplicationForm,LeadForm} from '@/components/forms';
@@ -22,6 +22,10 @@ import {Structured,absolute} from '@/components/structured';
 import {mediaSrc} from '@/lib/paths';
 import {ConstructionPhotos,serviceStory,type PhotoStory} from '@/components/construction-photos';
 import {HomeownerStories} from '@/components/homeowner-stories';
+import {ServicesShowcase} from '@/components/services-showcase';
+import {ServiceDetailShowcase} from '@/components/service-detail-showcase';
+import {PricingShowcase} from '@/components/pricing-showcase';
+import {ContactWhatsappWizard} from '@/components/contact-whatsapp-wizard';
 import {homeownerStoryVideos} from '@/lib/homeowner-videos';
 
 type Query=Record<string,string|string[]|undefined>;
@@ -56,8 +60,12 @@ export async function generateMetadata({params}:Props):Promise<Metadata> {
 
 async function Pricing({detail,query}:{detail?:string;query:Query}) {
   const c=await company();
-  if(!detail)return <><PageLead title={baseTitles.pricing} summary="Review available scopes and specifications before requesting a detailed quote."/>
-    <section className="section"><div className="wrap entry-grid">{([['Residential construction','residential','Compare scopes, specifications and approved construction rates.'],['Design services','design','Review design-only packages and fee rules.'],...(c.commercial?[['Commercial construction','commercial','Review commercial scopes or request an itemised quote.']]:[])]).map(([title,slug,summary])=><article className="panel" key={slug}><h2>{title}</h2><p>{summary}</p><Link href={'/pricing/'+slug} className="text-link">View {slug} packages</Link></article>)}</div></section><ConstructionPhotos story="pricing"/><Consultation/></>;
+  if(!detail) {
+    const published=await activeRate('residential');
+    return <><PageLead className="pricing-page-lead" title={baseTitles.pricing} summary="Review available scopes and specifications before requesting a detailed quote."/>
+      <PricingShowcase config={published?.config??residentialPlanningRates}/>
+      <Consultation/></>;
+  }
   if (!families.includes(detail as Family)||(detail==='commercial'&&!c.commercial))notFound();
   const rate=await activeRate(detail as Family);
   const name=detail[0].toUpperCase()+detail.slice(1);
@@ -80,7 +88,7 @@ async function DirectoryList({root,query}:{root:Directory;query:Query}) {
   const locationFallback=root==='service-areas'&&!items.length&&page===1;
   const filters=new URLSearchParams(Object.entries({q,category,status,type}).filter(([,value])=>value));
   const pageUrl=(n:number)=>'/'+root+'?'+new URLSearchParams({...Object.fromEntries(filters),page:String(n)});
-  return <><PageLead title={baseTitles[root]} summary={def.summary}/><section className="section"><div className="wrap">
+  return <><PageLead className={root==='careers'?'careers-page-lead':root==='projects'?'projects-page-lead':undefined} title={baseTitles[root]} summary={def.summary}/><section className="section"><div className="wrap">
     {root==='projects'&&<form className="filter-row" action={'/'+root}>
       <label>Project status<select name="status" defaultValue={status}><option value="">All statuses</option><option value="COMPLETED">Completed</option><option value="ONGOING">Ongoing</option><option value="PLANNED">Planned</option></select></label>
         <label>Project type<input name="type" defaultValue={type} maxLength={100}/></label>
@@ -90,7 +98,7 @@ async function DirectoryList({root,query}:{root:Directory;query:Query}) {
       <Empty><h2>{page>1||filters.size?'No matching results':root==='projects'?'Project profiles are being prepared':root==='careers'?'No open roles at the moment':'No articles published yet'}</h2>
       <p>{root==='projects'?'For relevant examples, discuss your requirements with our team.':root==='careers'?'Check this page for future vacancies.':'Browse our services and planning options.'}</p><Link className="text-link" href={root==='projects'?'/contact':'/services'}>{root==='projects'?c.quoteLabel:'Explore services'}</Link></Empty>}
     {(page>1||next.length>0)&&<nav className="actions" aria-label="Pagination">{page>1&&<Link href={pageUrl(page-1)}>Previous page</Link>}<span>Page {page}</span>{next.length>0&&<Link href={pageUrl(page+1)}>Next page</Link>}</nav>}
-  </div></section><ConstructionPhotos story={directoryStories[root]}/></>;
+  </div></section>{root!=='careers'&&<ConstructionPhotos story={directoryStories[root]}/>}</>;
 }
 
 async function DirectoryDetail({root,slug}:{root:Directory;slug:string}) {
@@ -187,7 +195,7 @@ async function ServicePage({slug}:{slug?:string}) {
     return item?{...s,title:item.title,summary:item.summary||s.summary}:s;
   });
   if(!slug)return <><PageLead className="services-page-lead" title={baseTitles.services} summary="Planning, engineering, construction and consulting for your project."/>
-    {Array.from(new Set(visible.map(s=>s.group))).map((group,i)=><section className={'section '+(i%2?'section-sky':'')} key={group}><div className="wrap"><h2>{group}</h2><ServiceCards items={visible.filter(s=>s.group===group)}/></div></section>)}
+    <ServicesShowcase items={visible}/>
     <ConstructionPhotos story="construction"/>
     <Consultation/></>;
   const service=visible.find(s=>s.slug===slug);
@@ -195,10 +203,11 @@ async function ServicePage({slug}:{slug?:string}) {
   const extra=managed.find(row=>row.slug===slug);
   const images=await publicImages(extra?.published.images??[]);
   const faqs=(await entries('faq',{size:60})).filter(row=>row.published.contexts.includes(slug)||row.published.contexts.includes('services'));
-  return <><Structured data={{'@type':'Service',name:service.title,description:service.summary,provider:{'@type':'Organization',name:c.title},areaServed:c.region,url:absolute('/services/'+slug)}}/><PageLead title={service.title} summary={service.summary} parent={{label:'Services',href:'/services'}}/>
-    <section className="section"><div className="wrap story-grid"><div><h2>What we can deliver</h2><ul>{service.deliverables.map(x=><li key={x}>{x}</li>)}</ul><h2>How it works</h2><p>{service.process}</p>{slug==='total-contract'&&<><h2>Support after handover</h2><p>{aftercare}</p></>}<Blocks item={extra}/></div>
-      <aside className="panel"><h2>What to bring</h2><p>{service.inputs}</p><p>We agree deliverables, responsibilities and exclusions before work starts.</p><Link className="button" href={'/contact?service='+slug}>{c.quoteLabel}</Link>
-      {slug==='estimation-budgeting'&&<p><Link href="/cost-calculator">Calculate construction cost</Link></p>}</aside></div></section>
+  return <><Structured data={{'@type':'Service',name:service.title,description:service.summary,provider:{'@type':'Organization',name:c.title},areaServed:c.region,url:absolute('/services/'+slug)}}/>
+    <ServiceDetailShowcase service={service} commercial={c.commercial}>
+      {slug==='total-contract'&&<><h3>Support after handover</h3><p>{aftercare}</p></>}
+      <Blocks item={extra}/>
+    </ServiceDetailShowcase>
     {images.length>0&&<section className="section section-sky"><div className="wrap">{extra?.published.compareImages&&images.length>=2&&<ImageComparison first={images[0]} second={images[1]}/>}<Gallery images={images}/></div></section>}
     <ConstructionPhotos story={serviceStory(slug)}/>
     <section className="section section-sky"><div className="wrap split"><h2>Common questions</h2><Faq items={[[service.question,service.answer],...faqs.map(row=>[row.published.title,row.published.summary] as const)]}/></div></section>
@@ -207,16 +216,13 @@ async function ServicePage({slug}:{slug?:string}) {
 }
 
 async function Contact({query}:{query:Query}) {
-  const [c,enabled,item]=await Promise.all([company(),intakeEnabled(),entry('page','contact')]);
+  const [c,item]=await Promise.all([company(),entry('page','contact')]);
   const service=services.find(s=>s.slug===read(query,'service')&&(s.slug!=='commercial-construction'||c.commercial));
   const project=read(query,'project')?await entry('project',read(query,'project')):null;
-  const rateId=read(query,'version');
-  const tier=read(query,'tier');
-  const rate=opaque.test(rateId)?(await Promise.all(families.map(f=>activeRate(f)))).find(r=>r?.id===rateId&&(r.family!=='commercial'||c.commercial)&&r.config.tiers.some(t=>t.id===tier)) : null;
-  return <><PageLead title={item?.published.title||baseTitles.contact} summary={item?.published.summary||'Tell us what you’re planning and where the work will take place.'}/>
+  return <><PageLead className="contact-page-lead" title={item?.published.title||baseTitles.contact} summary={item?.published.summary||'Tell us what you’re planning and where the work will take place.'}/>
     <section className="section"><div className="wrap contact-grid"><aside className="panel"><h2>{c.title}</h2><p><MapPin size={15}/> {c.address||c.locality}</p><p>Serving the {c.region}</p>{c.hours&&<p>{c.hours}</p>}{c.map&&<p><a href={c.map}>Open map</a></p>}<Channels/><Blocks item={item}/></aside>
     <div className="panel"><h2>{c.quoteLabel}</h2>{project&&<p>Discuss a project like {project.published.title}.</p>}
-    <LeadForm enabled={enabled} service={service?.slug} type={project?'SITE_VISIT':rate?'PACKAGE':'SERVICE'} commercial={c.commercial} project={project?.slug} initialArea={rate?.family==='design'&&/^\d{1,6}$/.test(read(query,'area'))?read(query,'area'):undefined} tier={rate?tier:undefined} rateId={rate?.id}/></div></div></section><ConstructionPhotos story="contact" compact/></>;
+    <ContactWhatsappWizard initialEnquiry={service?.title} projectTitle={project?.published.title}/></div></div></section></>;
 }
 
 async function Legal({slug}:{slug:typeof legalPaths[number]}) {

@@ -6,9 +6,8 @@ import './quick-estimate.css';
 import aboutStyles from './home-about.module.css';
 import { Calculator } from 'lucide-react';
 import {HomeStats} from '@/components/home-stats';
-import { company, entries, entry, intakeEnabled } from '@/lib/content';
+import { company, entries, entry } from '@/lib/content';
 import { services, process,  faq } from '@/lib/brochure';
-import {LeadForm} from "@/components/forms";
 import {publicImages} from "@/lib/media";
 import {Structured,absolute} from '@/components/structured';
 import {brochureLogo,mediaSrc} from '@/lib/paths';
@@ -18,9 +17,10 @@ import {HomeSocial} from '@/components/home-social';
 import {HomeVendors} from '@/components/home-vendors';
 import {HomeHandover} from '@/components/home-handover';
 import {HomeProjects} from '@/components/home-projects';
+import {HomeBranches} from '@/components/home-branches';
 import {HomeownerStories} from '@/components/homeowner-stories';
 import {homeownerStoryVideos} from '@/lib/homeowner-videos';
-import { Blocks, Consultation, Faq, ReasonCards, ServiceCards } from '@/components/common';
+import { Blocks, Faq, ReasonCards, ServiceCards } from '@/components/common';
 
 const processPhotos = [
   [
@@ -42,8 +42,8 @@ export async function generateMetadata():Promise<Metadata>{
   return {title:{absolute:title},description,alternates:{canonical:absolute('/')},openGraph:{title,description,images:[absolute(home?.published.images[0]?mediaSrc(home.published.images[0],1200):desktopHero)]}};
 }
 export default async function Home() {
-  const [c,home,projects,testimonials,faqs,enabled,managed,storyVideos]=await Promise.all([
-    company(),entry('page','home'),entries('project',{size:6}),entries('testimonial',{size:3}),entries('faq',{size:24}),intakeEnabled(),entries('service',{size:40}),homeownerStoryVideos(),
+  const [c,home,projects,testimonials,faqs,managed,storyVideos]=await Promise.all([
+    company(),entry('page','home'),entries('project',{size:6}),entries('testimonial',{size:3}),entries('faq',{size:24}),entries('service',{size:40}),homeownerStoryVideos(),
   ]);
   const [heroImage]=await publicImages(home?.published.images.slice(0,1)??[]);
   const cards=services.slice(0,8).map(service=>{const edit=managed.find(item=>item.slug===service.slug)?.published;return edit?{...service,title:edit.title,summary:edit.summary||service.summary}:service;});
@@ -122,6 +122,6 @@ export default async function Home() {
     <HomeVendors/>
     {testimonials.length>0&&<section className="section"><div className="wrap"><h2>What clients say</h2><div className="reason-grid">{testimonials.map(t=><figure key={t.id}><blockquote>{t.published.summary}</blockquote><figcaption>{t.published.title}</figcaption>{t.published.link&&<a href={t.published.link}>Watch testimonial</a>}</figure>)}</div></div></section>}
     <section className="section"><div className="wrap split"><div><p className="eyebrow">Common questions</p><h2>Before you get started.</h2></div><Faq items={questions.length?questions:faq}/></div></section>
-    {enabled?<section className="section section-sky"><div className="wrap contact-grid"><div><h2>Request a project estimate.</h2><p>Share a few details about your site. You can add a fuller brief on the contact page.</p><Link className="text-link" href="/contact">View contact options</Link></div><div className="panel"><LeadForm source="home" enabled={enabled} compact/></div></div></section>:<Consultation/>}
+    <HomeBranches/>
   </>;
 }

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import { Instagram, Mail, Phone, MessageCircle, DraftingCompass, PanelsTopLeft, Calculator, ClipboardCheck, Ruler, HardHat, Hammer, MessagesSquare, PaintRoller, Leaf, Building2, PackageCheck, CalendarDays, Layers3, ShieldCheck, Users } from 'lucide-react';
+import { Facebook, Instagram, Mail, Phone, MessageCircle, Youtube, DraftingCompass, PanelsTopLeft, Calculator, ClipboardCheck, Ruler, HardHat, Hammer, MessagesSquare, PaintRoller, Leaf, Building2, PackageCheck, CalendarDays, Layers3, ShieldCheck, Users } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { company,entry, type Entry } from '@/lib/content';
 import { Asset } from './asset';
@@ -36,6 +36,8 @@ export async function Channels() {
     {c.email&&<li><a href={'mailto:'+c.email}><Mail size={16}/>{c.email}</a></li>}
     {c.whatsapp&&<li><a href={'https://wa.me/'+c.whatsapp.slice(1)}><MessageCircle size={16}/>WhatsApp</a></li>}
     {c.instagram&&<li><a href={c.instagram}><Instagram size={16}/>Instagram</a></li>}
+    <li><a href="https://youtube.com/shorts/AOspAzpjMHM?si=-bX1v9DEULIX17eY" target="_blank" rel="noopener noreferrer"><Youtube size={16}/>YouTube</a></li>
+    <li><a href="https://www.facebook.com/share/1CMLQWkTcn/" target="_blank" rel="noopener noreferrer"><Facebook size={16}/>Facebook</a></li>
   </ul>;
 }
 export async function Footer() {

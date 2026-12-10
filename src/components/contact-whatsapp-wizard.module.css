@@ -1,0 +1,416 @@
+.wizard {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  animation: wizardEnter 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.progressWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.progressMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #4a6072;
+}
+
+.stepLabel {
+  color: #a52721;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 0.76rem;
+}
+
+.progressTrack {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: #e3edf4;
+  overflow: hidden;
+}
+
+.progressFill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #a52721 0%, #d4423b 100%);
+  transition: width 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dots {
+  display: flex;
+  gap: 8px;
+}
+
+.dot {
+  flex: 1;
+  height: 4px;
+  border-radius: 999px;
+  background: #e1ebf2;
+  transition: background-color 0.25s ease;
+}
+
+.dotActive {
+  background: #081624;
+}
+
+.dotDone {
+  background: #a52721;
+}
+
+.stage {
+  min-height: 240px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.slideForward {
+  animation: slideInForward 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.slideBack {
+  animation: slideInBack 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.questionBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.questionTitle {
+  margin: 0;
+  font-size: clamp(1.3rem, 2.2vw, 1.6rem);
+  line-height: 1.25;
+  color: #0b1b2b;
+}
+
+.questionHint {
+  margin: 0;
+  font-size: 0.92rem;
+  color: #516678;
+}
+
+.inputWrap {
+  position: relative;
+  margin-top: 6px;
+}
+
+.textInput {
+  width: 100%;
+  padding: 13px 15px;
+  border-radius: 11px;
+  border: 1.5px solid #cddde9;
+  background: #f9fcfe;
+  font-size: 1rem;
+  color: #0b1b2b;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.textInput:focus {
+  outline: none;
+  border-color: #153b72;
+  background: #ffffff;
+  box-shadow: 0 0 0 4px rgba(21, 59, 114, 0.12);
+}
+
+.phoneRow {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.countryCode {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 14px;
+  border-radius: 11px;
+  background: #eef5fa;
+  border: 1.5px solid #cddde9;
+  color: #0b1b2b;
+  font-weight: 700;
+  font-size: 0.98rem;
+}
+
+.dropdownBox {
+  position: relative;
+}
+
+.dropdownTrigger {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  position: relative;
+}
+
+.dropdownIcon {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #516678;
+  pointer-events: none;
+  transition: transform 0.22s ease;
+}
+
+.dropdownIconOpen {
+  transform: translateY(-50%) rotate(180deg);
+}
+
+.suggestions {
+  position: relative;
+  margin-top: 8px;
+  max-height: 210px;
+  overflow-y: auto;
+  border-radius: 12px;
+  border: 1px solid #cfe0ec;
+  background: #ffffff;
+  box-shadow: 0 14px 30px rgba(8, 22, 36, 0.12);
+  padding: 6px;
+  display: grid;
+  gap: 4px;
+  animation: dropdownReveal 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.suggestionItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  text-align: left;
+  font-size: 0.94rem;
+  font-weight: 500;
+  color: #0b1b2b;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
+}
+
+.suggestionItem:hover,
+.suggestionItemSelected {
+  background: #eef5fb;
+  color: #153b72;
+  font-weight: 700;
+}
+
+.enquiryGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 6px;
+}
+
+@media (max-width: 560px) {
+  .enquiryGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.enquiryOption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 11px;
+  border: 1.5px solid #d5e3ee;
+  background: #f9fcfe;
+  color: #0b1b2b;
+  font-size: 0.91rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.enquiryOption:hover {
+  transform: translateY(-2px);
+  border-color: #9bbcd6;
+  background: #ffffff;
+}
+
+.enquiryOptionActive {
+  border-color: #a52721;
+  background: #fff4f1;
+  color: #801d19;
+  box-shadow: 0 6px 16px rgba(165, 39, 33, 0.14);
+}
+
+.summaryBox {
+  margin-top: 6px;
+  padding: 12px 14px;
+  border-radius: 11px;
+  background: #f3f8fc;
+  border: 1px solid #d9e6ef;
+  font-size: 0.87rem;
+  color: #364b5c;
+  display: grid;
+  gap: 4px;
+}
+
+.summaryBox strong {
+  color: #0b1b2b;
+}
+
+.errorMsg {
+  margin: 4px 0 0;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #b42318;
+  animation: fadeIn 0.2s ease both;
+}
+
+.navRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #e7eff5;
+}
+
+.backBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: 1px solid #cfe0ec;
+  background: #ffffff;
+  color: #153b72;
+  font-weight: 600;
+  font-size: 0.92rem;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.backBtn:hover {
+  background: #f2f7fb;
+  transform: translateX(-2px);
+}
+
+.nextBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  padding: 11px 22px;
+  border: 0;
+  border-radius: 10px;
+  background: #081624;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.94rem;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.22s ease, box-shadow 0.22s ease;
+}
+
+.nextBtn:hover {
+  background: #a52721;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 20px rgba(165, 39, 33, 0.24);
+}
+
+.whatsappBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin-left: auto;
+  padding: 12px 22px;
+  border: 0;
+  border-radius: 10px;
+  background: #1a8f48;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.96rem;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.22s ease, box-shadow 0.22s ease;
+}
+
+.whatsappBtn:hover {
+  background: #147439;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px rgba(26, 143, 72, 0.28);
+}
+
+@keyframes wizardEnter {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideInForward {
+  from {
+    opacity: 0;
+    transform: translateX(22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes slideInBack {
+  from {
+    opacity: 0;
+    transform: translateX(-22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes dropdownReveal {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wizard,
+  .slideForward,
+  .slideBack,
+  .suggestions,
+  .errorMsg,
+  .progressFill,
+  .enquiryOption,
+  .nextBtn,
+  .backBtn,
+  .whatsappBtn {
+    animation: none !important;
+    transition: none !important;
+  }
+}
