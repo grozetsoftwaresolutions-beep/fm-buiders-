@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import {usePathname} from 'next/navigation';
 import {useEffect,useRef,useState} from 'react';
-import {Menu,X,ChevronDown,Calculator} from 'lucide-react';
+import {Menu,X,ChevronDown,Calculator,ArrowLeft} from 'lucide-react';
 import {primary} from '@/lib/paths';
 import {services as brochureServices} from '@/lib/brochure';
 
@@ -21,6 +21,15 @@ export function Nav({commercial=false}:{commercial?:boolean}) {
   const desktop=useRef<HTMLElement>(null);
   const [open,setOpen]=useState(false);
   const [estimateClicked,setEstimateClicked]=useState(false);
+  const [pointing,setPointing]=useState(false);
+  useEffect(()=>{
+    if(estimateClicked||path==='/cost-calculator')return;
+    const t1=window.setTimeout(()=>setPointing(true),1100);
+    const interval=window.setInterval(()=>{
+      setPointing(prev=>!prev);
+    },2200);
+    return ()=>{window.clearTimeout(t1);window.clearInterval(interval);};
+  },[estimateClicked,path]);
   function show() {dialog.current?.showModal();setOpen(true);}
   function hide() {dialog.current?.close();}
   useEffect(()=>{
@@ -64,11 +73,25 @@ export function Nav({commercial=false}:{commercial?:boolean}) {
         </div>;
       })}
     </nav>
-    <Link
-      className={!estimateClicked&&path!=='/cost-calculator'?'button button-small header-estimate header-estimate-shake':'button button-small header-estimate'}
-      href="/cost-calculator"
-      onClick={()=>setEstimateClicked(true)}
-    ><Calculator size={16}/> Get an estimate</Link>
+    <div className="header-cta-group">
+      <Link
+        className={!estimateClicked&&path!=='/cost-calculator'?'button button-small header-estimate header-estimate-shake':'button button-small header-estimate'}
+        href="/cost-calculator"
+        onClick={()=>setEstimateClicked(true)}
+      ><Calculator size={16}/> Get Free Estimate</Link>
+      {!estimateClicked&&path!=='/cost-calculator'&&<div
+        className="header-engineer-guide"
+        aria-hidden="true"
+      >
+        <ArrowLeft size={15} className="engineer-arrow" aria-hidden="true"/>
+        <span className={`engineer-stage ${pointing?'is-pointing':'is-front'}`}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/images/engineer-guide-front.png" alt="" className="engineer-avatar engineer-front" width={92} height={68}/>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/images/engineer-guide.jpg" alt="" className="engineer-avatar engineer-point" width={92} height={68}/>
+        </span>
+      </div>}
+    </div>
     <button className="menu-trigger" type="button" ref={trigger} onClick={show} aria-expanded={open} aria-controls="mobile-menu" aria-label="Open navigation"><Menu size={24}/></button>
     <dialog className="drawer" ref={dialog} id="mobile-menu" aria-label="Mobile navigation" onClick={e=>{if(e.target===e.currentTarget)hide();}} onClose={()=>{setOpen(false);trigger.current?.focus();}}>
       <div className="drawer-inner">
@@ -82,7 +105,7 @@ export function Nav({commercial=false}:{commercial?:boolean}) {
             </div>;
           })}
         </nav>
-        <Link className="button" href="/cost-calculator" onClick={hide}><Calculator size={18}/> Get an estimate</Link>
+        <Link className="button" href="/cost-calculator" onClick={hide}><Calculator size={18}/> Get Free Estimate</Link>
       </div>
     </dialog>
   </>;

@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, ChevronDown, MessageCircle } from 'lucide-react';
 import styles from './contact-whatsapp-wizard.module.css';
 
@@ -74,6 +74,48 @@ export function ContactWhatsappWizard({
   const [phone, setPhone] = useState('');
   const [sqft, setSqft] = useState('');
   const [error, setError] = useState('');
+  const wizardRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = wizardRef.current;
+    if (!el) return;
+    let rafId = 0;
+    let cancelled = false;
+    const cancel = () => {
+      cancelled = true;
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+    window.addEventListener('wheel', cancel, { passive: true, once: true });
+    window.addEventListener('touchstart', cancel, { passive: true, once: true });
+    const timer = window.setTimeout(() => {
+      if (cancelled) return;
+      const target = (el.closest('.contact-grid') as HTMLElement | null) ?? el;
+      const targetY = Math.max(0, target.getBoundingClientRect().top + window.scrollY - 122);
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        window.scrollTo(0, targetY);
+        return;
+      }
+      const startY = window.scrollY;
+      const distance = targetY - startY;
+      if (Math.abs(distance) < 12) return;
+      const duration = 950;
+      const start = performance.now();
+      const tick = (now: number) => {
+        if (cancelled) return;
+        const t = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - t, 4);
+        window.scrollTo(0, startY + distance * eased);
+        if (t < 1) rafId = requestAnimationFrame(tick);
+      };
+      rafId = requestAnimationFrame(tick);
+    }, 180);
+    return () => {
+      cancel();
+      window.clearTimeout(timer);
+      window.removeEventListener('wheel', cancel);
+      window.removeEventListener('touchstart', cancel);
+    };
+  }, []);
 
   const filteredDistricts = useMemo(() => {
     const q = districtQuery.trim().toLowerCase();
@@ -137,7 +179,7 @@ export function ContactWhatsappWizard({
   const slideClass = direction === 'forward' ? styles.slideForward : styles.slideBack;
 
   return (
-    <div className={styles.wizard}>
+    <div className={styles.wizard} ref={wizardRef}>
       <div className={styles.progressWrap}>
         <div className={styles.progressMeta}>
           <span className={styles.stepLabel}>Quick WhatsApp Enquiry</span>

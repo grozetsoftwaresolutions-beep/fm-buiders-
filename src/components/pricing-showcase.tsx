@@ -1,5 +1,8 @@
+'use client';
+
+import { useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Building2, Calculator, CheckCircle2, House, Package } from 'lucide-react';
+import { ArrowRight, Building2, Calculator, CheckCircle2, ChevronDown, House, Package } from 'lucide-react';
 import { inr, tierUpperFloorRatePaise, type Catalog } from '@/lib/estimate';
 import styles from './pricing-showcase.module.css';
 
@@ -30,6 +33,8 @@ const tierIcons = new Map([
 
 export function PricingShowcase({ config }: { config: Catalog }) {
   const tiers = config.tiers.filter((t) => t.unit === 'area' && t.id !== 'luxury');
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [calcClicked, setCalcClicked] = useState(false);
 
   return (
     <section className={styles.section} aria-labelledby="pricing-tiers-heading">
@@ -42,7 +47,11 @@ export function PricingShowcase({ config }: { config: Catalog }) {
               Compare our Standard and Premium planning tiers, then calculate a floor-by-floor estimate for your plot.
             </p>
           </div>
-          <Link href="/cost-calculator" className={styles.calcPill}>
+          <Link
+            href="/cost-calculator"
+            className={`${styles.calcPill} ${calcClicked ? '' : styles.calcPillShake}`}
+            onClick={() => setCalcClicked(true)}
+          >
             <Calculator size={16} aria-hidden="true" />
             <span>Open cost calculator</span>
           </Link>
@@ -61,12 +70,18 @@ export function PricingShowcase({ config }: { config: Catalog }) {
                 : styles.card;
             const bullets = tier.includes.length > 0 ? tier.includes : (meta?.highlights ?? []);
             const upperRate = tier.ratePaise !== null ? tierUpperFloorRatePaise(tier) : null;
+            const specRows = config.specs.filter((s) => Boolean(tier.specs[s.id]?.trim()));
+            const isExpanded = expandedId === tier.id;
 
             return (
               <article
                 key={tier.id}
-                className={cardClass}
+                className={`${cardClass} ${styles.clickableCard}`}
                 style={{ animationDelay: `${idx * 90}ms` }}
+                onClick={(e) => {
+                  if ((e.target as HTMLElement).closest('a, button')) return;
+                  if (specRows.length > 0) setExpandedId(isExpanded ? null : tier.id);
+                }}
               >
                 <div className={styles.cardTop}>
                   <span className={styles.iconWrap} aria-hidden="true">
@@ -105,6 +120,34 @@ export function PricingShowcase({ config }: { config: Catalog }) {
                       </li>
                     ))}
                   </ul>
+                )}
+
+                {specRows.length > 0 && (
+                  <>
+                    <button
+                      type="button"
+                      className={styles.specToggle}
+                      aria-expanded={isExpanded}
+                      onClick={() => setExpandedId(isExpanded ? null : tier.id)}
+                    >
+                      <span>{isExpanded ? 'Hide material specifications' : 'View material specifications'}</span>
+                      <ChevronDown
+                        size={16}
+                        className={`${styles.specChevron} ${isExpanded ? styles.specChevronOpen : ''}`}
+                        aria-hidden="true"
+                      />
+                    </button>
+                    {isExpanded && (
+                      <dl className={styles.specList}>
+                        {specRows.map((spec) => (
+                          <div key={spec.id} className={styles.specItem}>
+                            <dt>{spec.name}</dt>
+                            <dd>{tier.specs[spec.id]}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    )}
+                  </>
                 )}
 
                 <div className={styles.actions}>

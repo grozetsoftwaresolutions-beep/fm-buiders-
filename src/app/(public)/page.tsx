@@ -4,14 +4,14 @@ import Image from 'next/image';
 import {WhatsAppEstimate} from '@/components/whatsapp-estimate';
 import './quick-estimate.css';
 import aboutStyles from './home-about.module.css';
-import { Calculator } from 'lucide-react';
 import {HomeStats} from '@/components/home-stats';
 import { company, entries, entry } from '@/lib/content';
 import { services, process,  faq } from '@/lib/brochure';
 import {publicImages} from "@/lib/media";
 import {Structured,absolute} from '@/components/structured';
 import {brochureLogo,mediaSrc} from '@/lib/paths';
-import {HomeHeroPhoto,desktopHero} from '@/components/home-hero-photo';
+import { HomeHeroPhoto, desktopHero } from '@/components/home-hero-photo';
+import { HeroCalculateButton } from '@/components/hero-calculate-button';
 import {ConstructionPhotos} from '@/components/construction-photos';
 import {HomeSocial} from '@/components/home-social';
 import {HomeVendors} from '@/components/home-vendors';
@@ -56,7 +56,7 @@ export default async function Home() {
         <div className="hero-text">
         <h1>{home?.published.title||<>Where visionary architecture meets <em>unyielding craftsmanship.</em></>}</h1>
         <p className="hero-intro">{home?.published.summary||'Plan, design and build with a civil engineering team based in '+c.locality+', serving house owners across the '+c.region+'.'}</p>
-        <div className="actions"><Link className="button" href="/cost-calculator"><Calculator size={18}/> Calculate construction cost</Link><Link className="button button-outline" href="/contact">{c.quoteLabel}</Link></div>
+        <div className="actions"><HeroCalculateButton/><Link className="button button-outline" href="/contact">{c.quoteLabel}</Link></div>
         </div>
       </div>
     </section>

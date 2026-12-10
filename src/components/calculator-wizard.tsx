@@ -1,6 +1,6 @@
 'use client';
 
-import {useRef,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import Link from 'next/link';
 import {Building2,Calculator,Download,House,Layers3,Package,SlidersHorizontal,UserRound} from 'lucide-react';
 import {areaUnits,calculate,defaultGeometry,eligibleTiers,estimateReport,extraBaseRate,fixedExtraArea,inr,previewExtra,sqft,tierUpperFloorRatePaise,type Catalog,type EstimateInput,type Report} from '@/lib/estimate';
@@ -42,6 +42,42 @@ export function CalculatorWizard({config,version,effective,preset,enabled}:{conf
   const [error,setError]=useState('');
   const [stale,setStale]=useState(false);
   const heading=useRef<HTMLHeadingElement>(null);
+  const workspaceRef=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    const el=workspaceRef.current;
+    if(!el)return;
+    let rafId=0;
+    let cancelled=false;
+    const cancel=()=>{cancelled=true;if(rafId)cancelAnimationFrame(rafId);};
+    window.addEventListener('wheel',cancel,{passive:true,once:true});
+    window.addEventListener('touchstart',cancel,{passive:true,once:true});
+    const timer=window.setTimeout(()=>{
+      if(cancelled)return;
+      const targetY=Math.max(0,el.getBoundingClientRect().top+window.scrollY-88);
+      if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+        window.scrollTo(0,targetY);return;
+      }
+      const startY=window.scrollY;
+      const distance=targetY-startY;
+      if(Math.abs(distance)<12)return;
+      const duration=950;
+      const start=performance.now();
+      const tick=(now:number)=>{
+        if(cancelled)return;
+        const t=Math.min(1,(now-start)/duration);
+        const eased=1-Math.pow(1-t,4);
+        window.scrollTo(0,startY+distance*eased);
+        if(t<1)rafId=requestAnimationFrame(tick);
+      };
+      rafId=requestAnimationFrame(tick);
+    },180);
+    return ()=>{
+      cancel();
+      window.clearTimeout(timer);
+      window.removeEventListener('wheel',cancel);
+      window.removeEventListener('touchstart',cancel);
+    };
+  },[]);
   const floors=equal?Array.from({length:count},()=>areas[0]):areas.slice(0,count);
   const available=config?eligibleTiers(config,floors,unit):[];
   const activeTier=available.find(item=>item.id===tier);
@@ -213,7 +249,7 @@ export function CalculatorWizard({config,version,effective,preset,enabled}:{conf
   </div></div>;
 
   const blocked=step===2&&!activeTier;
-  return <div className="estimate-workspace">
+  return <div className="estimate-workspace" ref={workspaceRef}>
     <EstimateProgress step={step}/>
     <div className="estimate-layout">
       <form className="estimate-stage form-stack" onSubmit={event=>{event.preventDefault();if(blocked||busy)return;if(step<4)advance();else void generate();}}>

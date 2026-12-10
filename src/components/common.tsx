@@ -25,10 +25,28 @@ export function Brand({title,tagline,logo,fullLogo=false}:{title:string;tagline:
     <span className="brand-text"><span>{title}</span>{taglineText}</span>
   </Link>;
 }
+const tickerHighlights = [
+  'Packages starting from ₹2,500 / sq.ft (Ground) & ₹2,200 / sq.ft (1st–3rd floors)',
+  '220+ Projects Delivered across Kumbakonam & Delta District',
+  '187,000+ Sq.ft Completed',
+  'Six Months Maintenance-Free Support after Handover',
+  'Premium Package at ₹3,000 / sq.ft with UltraTech, Tata Tiscon & Jaquar',
+  'In-House Civil Engineering & QA/QC Supervision led by Er. S. A. Farith Ahamed',
+];
+
 export async function Header() {
   const c=await company();
   const [logo]=await publicImages(c.logo?[c.logo]:[]);
-  return <header className="header"><div className="wrap header-row"><Brand title={c.title} tagline={c.tagline} logo={logo}/><Nav commercial={c.commercial}/></div></header>;
+  return <header className="header">
+    <div className="top-ticker" aria-label="FM Builders highlights">
+      <div className="top-ticker-track">
+        {[0,1].map(copy=><ul key={copy} className="top-ticker-list" aria-hidden={copy===1||undefined}>
+          {tickerHighlights.map(item=><li key={item}><span className="top-ticker-dot" aria-hidden="true">◆</span>{item}</li>)}
+        </ul>)}
+      </div>
+    </div>
+    <div className="wrap header-row"><Brand title={c.title} tagline={c.tagline} logo={logo}/><Nav commercial={c.commercial}/></div>
+  </header>;
 }
 export async function Channels() {
   const c=await company();
