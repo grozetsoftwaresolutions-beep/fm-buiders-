@@ -164,7 +164,7 @@ async function Enquiries({user,id,q}:{user:Actor;id?:string;q:Query}){
     </dl><h2>Requirements</h2><p>{row.notes||'Not provided'}</p>{row.duplicate_of&&<Link href={'/admin/enquiries/'+row.duplicate_of}>Review a possible duplicate</Link>}</div>
     <div className="panel"><h2>Original estimate</h2>{estimate?<dl className="details-grid">
       <div><dt>Floors</dt><dd>{estimate.floors.length}</dd></div><div><dt>Built-up area</dt><dd>{sqft(estimate.measuredArea)} sq.ft</dd></div>
-      <div><dt>Package</dt><dd>{estimate.tier}</dd></div><div><dt>Applied rate</dt><dd>{inr(estimate.ratePaise)} / sq.ft</dd></div>
+      <div><dt>Package</dt><dd>{estimate.tier}</dd></div><div><dt>Applied rate</dt><dd>{inr(estimate.ratePaise)} / sq.ft{estimate.upperFloorRatePaise && estimate.floors.length > 1 ? ` (Ground) · ${inr(estimate.upperFloorRatePaise)} / sq.ft (1st–3rd)` : ''}</dd></div>
       <div><dt>{estimate.taxUnconfigured||estimate.unknown.length?'Known amount':'Estimated total'}</dt><dd>{inr(estimate.totalPaise)}</dd></div><div><dt>Rate version</dt><dd className="wrap-word">{row.rate_id}</dd></div>
     </dl>:<p>Not applicable</p>}</div>
     <div className="panel"><h2>Update enquiry</h2><LeadEditor row={{id:row.id,name:row.name,phone:row.phone,locality:row.locality,email:row.email,status:row.status,follow_up:row.follow_up,assignee:row.assignee}} staff={staff} owner={user.role==='OWNER'}/></div>

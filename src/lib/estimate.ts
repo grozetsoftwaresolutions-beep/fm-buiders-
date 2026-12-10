@@ -20,7 +20,7 @@ const tax = z.object({mode:z.enum(['unknown','included','exclusive']),bps:z.numb
 export const defaultGeometry={floors:{min:1,max:4},minFloor:10,maxFloor:100000,maxPlot:1000000};
 export const catalogSchema = z.object({
   tiers:z.array(z.object({
-    id, name:label, description:z.string().max(1400), ratePaise:rate.nullable(), minimumPaise:rate.default(0),
+    id, name:label, description:z.string().max(1400), ratePaise:rate.nullable(), upperFloorRatePaise:rate.nullable().optional(), minimumPaise:rate.default(0),
     unit:z.enum(['area','fixed','custom']).default('area'), eligible:z.boolean().default(true),
     includes:words, excludes:words, tax, eligibility:eligibility.optional(), specs:z.record(id,z.string().max(300)).default({}),
   }).refine(t => t.unit === 'custom' ? t.ratePaise === null : Boolean(t.ratePaise), 'Enter a positive price, or choose custom quote.')).min(1).max(20),
@@ -138,6 +138,12 @@ export function previewExtra(extra:Extra,tier:TierRate,quantity:string,unit:Esti
   } catch {return null;}
 }
 
+export function tierUpperFloorRatePaise(tier:{id:string; unit?:string; upperFloorRatePaise?:number|null}) {
+  if (tier.unit && tier.unit !== 'area') return null;
+  if (tier.upperFloorRatePaise !== undefined) return tier.upperFloorRatePaise;
+  return tier.id === 'standard' ? 220_000 : null;
+}
+
 export function eligibleTiers(catalog:Catalog,floorValues:string[],unit:EstimateInput['unit']){
   const amounts=floorValues.map(x=>positive.safeParse(x));
   const count=floorValues.length;
@@ -203,7 +209,17 @@ export function calculate(raw:EstimateInput, catalog:Catalog) {
   if (plot!==null && footprint>plot) throw new Error('The ground footprint exceeds the plot area. Check your inputs or request an engineer review.');
   const coverage=plot===null?null:number(round(footprint*10000n,plot))/100;
   const areaRatio=plot===null?null:number(round(measured*100n,plot))/100;
-  const baseLine = line(tier.name,round(base*BigInt(tier.ratePaise),100n),tier.tax);
+  const groundRaw = floors[0];
+  const upperRaw = stated - groundRaw;
+  const groundDeduct = inside <= groundRaw ? inside : groundRaw;
+  const upperDeduct = inside - groundDeduct;
+  const groundBillable = groundRaw - groundDeduct;
+  const upperBillable = upperRaw - upperDeduct;
+  const upperFloorRatePaise = tierUpperFloorRatePaise(tier);
+  const baseCost = upperFloorRatePaise !== null
+    ? round(groundBillable * BigInt(tier.ratePaise) + upperBillable * BigInt(upperFloorRatePaise), 100n)
+    : round(base * BigInt(tier.ratePaise), 100n);
+  const baseLine = line(tier.name,baseCost,tier.tax);
   const lines = [baseLine,...extras];
   const subtotalPaise = number(lines.reduce((s,l)=>s+BigInt(l.paise),0n));
   const includedTaxPaise = number(lines.reduce((s,l)=>s+(l.taxMode==='included'?BigInt(l.taxPaise):0n),0n));
@@ -232,7 +248,7 @@ export function calculate(raw:EstimateInput, catalog:Catalog) {
     name:m.name,unit:m.unit,quantityHundredths:number(round(base*hundred(m.quantityPer100Sqft),10000n)),
   }));
   return {
-    tier:tier.name, ratePaise:tier.ratePaise, plot:plot===null?null:number(plot),
+    tier:tier.name, ratePaise:tier.ratePaise, upperFloorRatePaise, plot:plot===null?null:number(plot),
     floors:floors.map(number), coverage, areaRatio, measuredArea:number(measured), baseArea:number(base), separatelyRatedArea:number(separatelyRatedArea),
     lines, subtotalPaise, includedTaxPaise, addedTaxPaise, totalPaise, taxUnconfigured, unknown, phase,
     duration,schedule,materials,

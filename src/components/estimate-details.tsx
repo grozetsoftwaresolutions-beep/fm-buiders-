@@ -1,7 +1,7 @@
 'use client';
 import {useState} from 'react';
 import {Building2,CarFront,Check,CirclePlus,Droplets,Grid2X2,House,MoveUp,SolarPanel,Video,Workflow} from 'lucide-react';
-import {areaUnits,inr,type Catalog,type EstimateInput} from '@/lib/estimate';
+import {areaUnits,inr,tierUpperFloorRatePaise,type Catalog,type EstimateInput} from '@/lib/estimate';
 
 const format=new Intl.NumberFormat('en-IN',{maximumFractionDigits:2});
 
@@ -42,9 +42,11 @@ export function PackageDetails({tier,specs,duration,planning=false}:{tier:Tier;s
   const rows=specs.filter(spec=>Boolean(tier.specs[spec.id]?.trim()));
   const groups=Array.from(new Set(rows.map(spec=>spec.group)));
   const [group,setGroup]=useState(groups[0]);
+  const upperRate=tierUpperFloorRatePaise(tier);
   return <section className="package-detail" aria-label={tier.name+' package details'}>
     <div className="package-detail-rate">
-      <House size={24} aria-hidden="true"/><h3>{tier.name}</h3><strong>{inr(tier.ratePaise!)} <small>per sq.ft</small></strong>
+      <House size={24} aria-hidden="true"/><h3>{tier.name}</h3><strong>{inr(tier.ratePaise!)} <small>per sq.ft{upperRate!==null?' (Ground)':''}</small></strong>
+      {upperRate!==null&&<strong>{inr(upperRate)} <small>per sq.ft (1st–3rd floors)</small></strong>}
       {duration&&<p>{duration}</p>}{!planning&&tier.description&&<p>{tier.description}</p>}
     </div>
     <div className="package-detail-scope">

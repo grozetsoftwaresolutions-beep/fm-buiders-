@@ -43,7 +43,7 @@ export async function estimatePdf(report:Report, info:{id:string;version:string;
   if(info.rateEffective)write('Rate effective '+day(info.rateEffective)+(info.rateExpiry?' | Rate expiry '+day(info.rateExpiry):''));
   write('Prepared '+day(info.date)+' | Report access until '+day(info.expires));
   section('Project inputs');
-  write('Package: '+report.tier+' | Applied rate: '+inr(report.ratePaise)+' / sq.ft');
+  write('Package: '+report.tier+' | Applied rate: '+inr(report.ratePaise)+' / sq.ft'+(report.upperFloorRatePaise&&report.floors.length>1?' (Ground) | '+inr(report.upperFloorRatePaise)+' / sq.ft (1st-3rd floors)':''));
   write('Floor areas: '+report.floors.map(sqft).join(', ')+' sq.ft');
   write('Measured area: '+sqft(report.measuredArea)+' sq.ft | Base billable area: '+sqft(report.baseArea)+' sq.ft');
   if (report.separatelyRatedArea) write('Separately rated area: '+sqft(report.separatelyRatedArea)+' sq.ft');

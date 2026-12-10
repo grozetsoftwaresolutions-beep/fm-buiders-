@@ -25,8 +25,8 @@ export function HomeownerStories({videos}:{videos:StoryVideo[]}) {
 
   return <section className={`section ${styles.section}`} aria-labelledby="homeowner-stories-title">
     <div className="wrap">
-      <p className="eyebrow">200+ homeowners</p>
-      <h2 id="homeowner-stories-title" className={styles.heading}><em>Homeowner stories</em> &amp; construction insights</h2>
+      <p className="eyebrow">200+ house owners</p>
+      <h2 id="homeowner-stories-title" className={styles.heading}><em>House owner stories</em> &amp; construction insights</h2>
       <ul className={styles.reel} role="list">
         {videos.map(video=>{
           const PlatformIcon = video.platform ? platforms[video.platform] : ExternalLink;

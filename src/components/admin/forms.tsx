@@ -130,7 +130,7 @@ export function CompanyEditor({initial,entry,assets}:{initial:Company;entry?:{id
   const [dirty,setDirty]=useState(false);
   const [pointer,setPointer]=useState(entry);
   useDirty(dirty);
-  const fields=[['title','Business display name'],['tagline','Tagline'],['locality','Office locality'],['region','Service region'],['phone','Business phone'],['whatsapp','WhatsApp number'],['email','Business email'],['address','Office address'],['map','Map HTTPS link'],['hours','Working hours'],['instagram','Instagram HTTPS link'],['founder','Founder name'],['experience','Approved experience wording'],['quoteLabel','Consultation button label']] as const;
+  const fields=[['title','Business display name'],['tagline','Tagline'],['locality','Office locality'],['region','Service region'],['phone','Business phone'],['whatsapp','WhatsApp number'],['email','Business email'],['address','Office address'],['map','Map HTTPS link'],['hours','Working hours'],['instagram','Instagram HTTPS link'],['instagramFollowers','Instagram followers'],['facebookFollowers','Facebook followers'],['youtubeSubscribers','YouTube subscribers'],['founder','Founder name'],['experience','Approved experience wording'],['quoteLabel','Consultation button label']] as const;
   async function save(e:FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const action=(e.nativeEvent as SubmitEvent).submitter?.getAttribute('value')??'save';

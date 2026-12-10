@@ -49,7 +49,20 @@ export async function Footer() {
     <div><h2>Explore</h2><Link href="/about">About FM Builders</Link><Link href="/projects">Projects</Link><Link href="/careers">Careers</Link></div>
     <div><h2>Plan your build</h2><Link href="/services">Construction services</Link><Link href="/pricing">Compare packages</Link><Link href="/cost-calculator">Cost calculator</Link><Link href="/service-areas">Service areas</Link></div>
     <div><h2>Get in touch</h2><Link href="/contact">{c.quoteLabel}</Link>{jv&&<Link href="/joint-venture">Joint venture</Link>}{referral&&<Link href="/referral">Referral</Link>}<Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/estimate-disclaimer">Estimate disclaimer</Link></div>
-    <div className="footer-bottom">© {new Date().getFullYear()} {c.title}</div>
+    <div className="footer-bottom">
+      <span>© {new Date().getFullYear()} {c.title}</span>
+      <span className="footer-credit">
+        Design and developed by{' '}
+        <a
+          href="https://www.grozetsoftwaresolutions.com"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="footer-credit-btn"
+        >
+          grozetsoftwaresolutions
+        </a>
+      </span>
+    </div>
   </div></footer>;
 }
 export function Breadcrumb({title,parent}:{title:string;parent?:{label:string;href:string}}) {

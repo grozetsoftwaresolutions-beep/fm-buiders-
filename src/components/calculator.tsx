@@ -1,7 +1,7 @@
 'use client';
 import {useState} from 'react';
 import Link from 'next/link';
-import {inr,sqft,designFee,type Catalog,type Report} from '@/lib/estimate';
+import {inr,sqft,designFee,tierUpperFloorRatePaise,type Catalog,type Report} from '@/lib/estimate';
 
 export function ReportView({report}:{report:Report}) {
   const partial=report.taxUnconfigured||report.unknown.length>0;
@@ -57,14 +57,14 @@ export function PackageCompare({config,family,version}:{config:Catalog;family:st
   const specRows=config.specs.filter(s=>!diff||new Set(tiers.map(t=>(t.specs[s.id]??'').trim().toLowerCase())).size>1);
   return <div className="pricing-body">
     {family==='design'&&<div className="panel form-stack"><h2>Estimate design fees</h2><label>Built-up area in sq.ft<input type="number" min={min} max={max} step={step} value={value} onChange={e=>setValue(e.target.value)}/></label><label>Adjust built-up area<input type="range" min={min} max={max} step={step} value={valid?area:min} onChange={e=>setValue(e.target.value)}/></label>{!valid&&<p className="error">Enter a supported area from {min} to {max} sq.ft in increments of {step}.</p>}</div>}
-    <div className="entry-grid">{config.tiers.map(t=><article className="panel" key={t.id}><h2>{t.name}</h2><p>{t.description}</p>
-      <p><strong>{t.ratePaise===null?'Custom quote':inr(t.ratePaise)+(t.unit==='area'?' / sq.ft':' fixed')}</strong></p>
+    <div className="entry-grid">{config.tiers.map(t=>{const upperRate=t.ratePaise!==null?tierUpperFloorRatePaise(t):null;return <article className="panel" key={t.id}><h2>{t.name}</h2><p>{t.description}</p>
+      <p><strong>{t.ratePaise===null?'Custom quote':inr(t.ratePaise)+(t.unit==='area'?(upperRate!==null?' / sq.ft (Ground)':' / sq.ft'):' fixed')}{upperRate!==null?' · '+inr(upperRate)+' / sq.ft (1st–3rd floors)':''}</strong></p>
       <p>{t.tax.mode==='unknown'?'Tax treatment pending':(t.tax.bps/100)+'% tax '+(t.tax.mode==='included'?'included':'additional')}</p>
       {family==='design'&&valid&&designFee(t,area)!==null&&<p><strong>{inr(designFee(t,area)!)}</strong> indicative design fee</p>}
       {t.includes.length>0&&<><h3>Includes</h3><ul>{t.includes.map(x=><li key={x}>{x}</li>)}</ul></>}
       {t.excludes.length>0&&<><h3>Excludes</h3><ul>{t.excludes.map(x=><li key={x}>{x}</li>)}</ul></>}
       <div className="actions"><Link className="button button-outline" href={'/contact?tier='+t.id+'&version='+version+(family==='design'&&valid?'&area='+area:'')}>Enquire</Link>{family==='residential'&&t.eligible&&t.unit==='area'&&<Link href={'/cost-calculator?tier='+t.id} className="text-link">Estimate</Link>}</div>
-    </article>)}</div>
+    </article>;})}</div>
     {config.specs.length>0&&<><h2>Compare specifications</h2><div className="filter-row">
       <label>First package<select value={compare[0]||''} onChange={e=>setCompare(e.target.value?[e.target.value,compare[1]||''].filter(Boolean):[])}><option value="">All packages</option>{config.tiers.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
       <label>Second package<select disabled={!compare.length} value={compare[1]||''} onChange={e=>setCompare([compare[0],e.target.value].filter(Boolean))}><option value="">Choose package</option>{config.tiers.filter(t=>t.id!==compare[0]).map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select></label>

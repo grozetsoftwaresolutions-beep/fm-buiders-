@@ -5,7 +5,7 @@ import { ClipboardCheck, Ruler, ShieldCheck } from 'lucide-react';
 
 const countFormat = new Intl.NumberFormat('en-US');
 const projectCount = 220;
-const completedArea = 180000;
+const completedArea = 187000;
 const duration = 1400;
 
 export function HomeStats() {
@@ -59,14 +59,14 @@ export function HomeStats() {
       <div className="credibility-stat">
         <Ruler size={22} aria-hidden="true"/>
         <div>
-          <strong aria-hidden="true">{countFormat.format(Math.floor(completedArea * progress))}</strong>
-          <span className="credibility-sr">{countFormat.format(completedArea)} </span>
+          <strong aria-hidden="true">{countFormat.format(Math.floor(completedArea * progress))}+</strong>
+          <span className="credibility-sr">More than {countFormat.format(completedArea)} </span>
           <span>Sq. ft. completed</span>
         </div>
       </div>
       <div className="credibility-stat">
         <ShieldCheck size={22} aria-hidden="true"/>
-        <div><strong>6 months</strong><span>Maintenance</span></div>
+        <div><strong>6 months</strong><span>Maintenance-free</span></div>
       </div>
     </div>
   </div>;

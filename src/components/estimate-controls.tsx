@@ -1,21 +1,21 @@
 'use client';
 
 import {useId} from 'react';
-import {House,Layers3,Package,SlidersHorizontal,ChartNoAxesColumnIncreasing,Check} from 'lucide-react';
+import {House,Layers3,Package,SlidersHorizontal,UserRound,ChartNoAxesColumnIncreasing,Check} from 'lucide-react';
 
 const stages=[
   {label:'Site & area',icon:House}, {label:'Floors',icon:Layers3}, {label:'Package',icon:Package},
-  {label:'Extras',icon:SlidersHorizontal}, {label:'Report',icon:ChartNoAxesColumnIncreasing},
+  {label:'Extras',icon:SlidersHorizontal}, {label:'Your details',icon:UserRound}, {label:'Report',icon:ChartNoAxesColumnIncreasing},
 ];
 
 export function EstimateProgress({step}:{step:number}) {
-  const progress=step*25;
+  const progress=step*20;
   return <div className="estimate-progress">
     <ol aria-label="Estimate stages">{stages.map(({label,icon:Icon},index)=><li key={label} data-complete={index<step} aria-current={index===step?'step':undefined}>
       <span aria-hidden="true">{index<step?<Check size={17}/>:<Icon size={17}/>}</span>{label}
       {index<step&&<span className="estimate-sr-only">, complete</span>}
     </li>)}</ol>
-    <div><span>{step===4?'Estimate ready':'Step '+(step+1)+' of 4'}</span><span>{progress}%</span></div>
+    <div><span>{step===5?'Estimate ready':'Step '+(step+1)+' of 5'}</span><span>{progress}%</span></div>
     <progress aria-label="Estimate progress" value={progress} max={100}/>
   </div>;
 }

@@ -4,13 +4,9 @@ import {usePathname} from 'next/navigation';
 import {useEffect,useRef,useState} from 'react';
 import {Menu,X,ChevronDown,Calculator} from 'lucide-react';
 import {primary} from '@/lib/paths';
+import {services as brochureServices} from '@/lib/brochure';
 
-const services=[
-  ['Architectural planning','/services/architectural-planning'],
-  ['Structural design','/services/structural-design'],
-  ['Total contract','/services/total-contract'],
-  ['Labour contract','/services/labour-contract'],
-] as const;
+const services=brochureServices.map(s=>[s.title,'/services/'+s.slug] as const);
 function subpages(href:string,commercial:boolean):readonly (readonly [string,string])[]{
   if(href==='/services')return services;
   if(href==='/pricing')return [
@@ -24,6 +20,7 @@ export function Nav({commercial=false}:{commercial?:boolean}) {
   const trigger=useRef<HTMLButtonElement>(null);
   const desktop=useRef<HTMLElement>(null);
   const [open,setOpen]=useState(false);
+  const [estimateClicked,setEstimateClicked]=useState(false);
   function show() {dialog.current?.showModal();setOpen(true);}
   function hide() {dialog.current?.close();}
   useEffect(()=>{
@@ -67,7 +64,11 @@ export function Nav({commercial=false}:{commercial?:boolean}) {
         </div>;
       })}
     </nav>
-    <Link className="button button-small header-estimate" href="/cost-calculator"><Calculator size={16}/> Get an estimate</Link>
+    <Link
+      className={!estimateClicked&&path!=='/cost-calculator'?'button button-small header-estimate header-estimate-shake':'button button-small header-estimate'}
+      href="/cost-calculator"
+      onClick={()=>setEstimateClicked(true)}
+    ><Calculator size={16}/> Get an estimate</Link>
     <button className="menu-trigger" type="button" ref={trigger} onClick={show} aria-expanded={open} aria-controls="mobile-menu" aria-label="Open navigation"><Menu size={24}/></button>
     <dialog className="drawer" ref={dialog} id="mobile-menu" aria-label="Mobile navigation" onClick={e=>{if(e.target===e.currentTarget)hide();}} onClose={()=>{setOpen(false);trigger.current?.focus();}}>
       <div className="drawer-inner">

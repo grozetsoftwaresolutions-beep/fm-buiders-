@@ -7,7 +7,7 @@ export const dynamic='force-dynamic';
 export default async function sitemap():Promise<MetadataRoute.Sitemap> {
   if(process.env.PUBLIC_INDEXING!=='true') return [];
   const c=await company();
-  const paths=[...corePaths,...services.filter(s=>s.slug!=='commercial-construction'||c.commercial).map(s=>'/services/'+s.slug)];
+  const paths=[...corePaths,...services.map(s=>'/services/'+s.slug)];
   if(c.commercial) paths.push('/pricing/commercial');
   for(const [slug,on] of [['joint-venture',c.jv],['referral',c.referral]] as const) if(on&&await entry('page',slug))paths.push('/'+slug);
   for(const legal of legalPaths) if(await entry('legal',legal))paths.push('/'+legal);

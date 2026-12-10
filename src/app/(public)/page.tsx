@@ -54,8 +54,8 @@ export default async function Home() {
       <HomeHeroPhoto image={heroImage}/>
       <div className="wrap hero-grid">
         <div className="hero-text">
-        <h1>{home?.published.title||<>From the first plan to the <em>final handover.</em></>}</h1>
-        <p className="hero-intro">{home?.published.summary||'Plan, design and build with a civil engineering team based in '+c.locality+', serving homeowners across the '+c.region+'.'}</p>
+        <h1>{home?.published.title||<>Where visionary architecture meets <em>unyielding craftsmanship.</em></>}</h1>
+        <p className="hero-intro">{home?.published.summary||'Plan, design and build with a civil engineering team based in '+c.locality+', serving house owners across the '+c.region+'.'}</p>
         <div className="actions"><Link className="button" href="/cost-calculator"><Calculator size={18}/> Calculate construction cost</Link><Link className="button button-outline" href="/contact">{c.quoteLabel}</Link></div>
         </div>
       </div>
@@ -81,7 +81,7 @@ export default async function Home() {
         <h2 id="home-about-title">Building homes with <em>a clear plan.</em></h2>
         <div className={aboutStyles.grid}>
           <div className={aboutStyles.copy}>
-            <p>We’re a civil engineering and construction firm based in <strong>Kumbakonam</strong>, working with homeowners across the Delta District. We help you make the decisions that shape your home, from the layout and first estimate to the work on site.</p>
+            <p>We’re a civil engineering and construction firm based in <strong>Kumbakonam</strong>, working with house owners across the Delta District. We help you make the decisions that shape your home, from the layout and first estimate to the work on site.</p>
             <p>Our team handles planning, structural design, approval support and construction. We agree on the scope with you, keep you informed as work progresses, and review the finished details together at handover.</p>
             <p>With <strong>220+ projects</strong> and <strong>180,000 sq. ft. completed</strong>, we carry that approach through to aftercare. Our brochure outlines six months of maintenance after completion, with the scope confirmed for your project.</p>
           </div>
@@ -118,7 +118,11 @@ export default async function Home() {
       <ReasonCards showPhotos/>
       <p className="reason-photo-note">Illustrative imagery. <a href="https://commons.wikimedia.org/wiki/File:Employee_Volunteer_CSR_PotholeRaja.jpg">Community photo by Bprathap79</a>, cropped, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
     </div></section>
-    <HomeSocial/>
+    <HomeSocial
+      instagramFollowers={c.instagramFollowers}
+      facebookFollowers={c.facebookFollowers}
+      youtubeSubscribers={c.youtubeSubscribers}
+    />
     <HomeVendors/>
     {testimonials.length>0&&<section className="section"><div className="wrap"><h2>What clients say</h2><div className="reason-grid">{testimonials.map(t=><figure key={t.id}><blockquote>{t.published.summary}</blockquote><figcaption>{t.published.title}</figcaption>{t.published.link&&<a href={t.published.link}>Watch testimonial</a>}</figure>)}</div></div></section>}
     <section className="section"><div className="wrap split"><div><p className="eyebrow">Common questions</p><h2>Before you get started.</h2></div><Faq items={questions.length?questions:faq}/></div></section>

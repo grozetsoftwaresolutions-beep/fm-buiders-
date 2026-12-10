@@ -88,7 +88,7 @@ export async function ProjectsShowcase({
             </div>
             <div className={styles.statsRow}>
               <span><strong>220+</strong> Projects</span>
-              <span><strong>180,000</strong> Sq.ft completed</span>
+              <span><strong>187,000+</strong> Sq.ft completed</span>
             </div>
           </div>
 

@@ -46,7 +46,7 @@ export function LeadForm({source='contact',type='SERVICE',service,project,tier,r
       <label>Phone number <span aria-hidden="true">*</span><input name="phone" type="tel" autoComplete="tel" required maxLength={30} placeholder="+91" {...invalid('phone')}/>{detail('phone')}</label>
       <label>Project locality {intent!=='GENERAL'&&<span aria-hidden="true">*</span>}<input name="locality" required={intent!=='GENERAL'} maxLength={120} placeholder="Town or village" {...invalid('locality')}/>{detail('locality')}</label>
       <label>Email (optional)<input name="email" type="email" autoComplete="email" maxLength={160} {...invalid('email')}/>{detail('email')}</label>
-      {!compact&&<><label>Service (optional)<select name="service" defaultValue={service??''}><option value="">Select a service</option>{services.filter(s=>s.slug!=='commercial-construction'||commercial).map(s=><option key={s.slug} value={s.slug}>{s.title}</option>)}</select></label>
+      {!compact&&<><label>Service (optional)<select name="service" defaultValue={service??''}><option value="">Select a service</option>{services.map(s=><option key={s.slug} value={s.slug}>{s.title}</option>)}</select></label>
       <label>Plot or built-up area in sq.ft (optional)<input name="area" defaultValue={initialArea} inputMode="decimal" maxLength={10} {...invalid('area')}/>{detail('area')}</label></>}
       {type==='JV'&&<><label>Road access<input name="access" maxLength={140}/></label><label>Ownership status (optional)<input name="ownership" maxLength={140}/></label></>}
       {type==='REFERRAL'&&<><label>Referred person’s name<input name="referredName" required maxLength={100}/></label><label>Referred person’s phone<input name="referredPhone" type="tel" required maxLength={30}/></label></>}

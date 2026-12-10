@@ -1,0 +1,135 @@
+/* Scoped animations and micro-interactions for the Cost Calculator page */
+
+.estimate-workspace {
+  animation: calcWorkspaceEnter 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.estimate-workspace .estimate-stage {
+  border-radius: 18px;
+  box-shadow: 0 14px 36px rgba(8, 22, 36, 0.07);
+  transition: box-shadow 0.3s ease;
+}
+
+.calc-step-stage {
+  display: grid;
+  gap: 16px;
+  animation: calcStepIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.estimate-workspace .estimate-stage-heading .estimate-icon {
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.estimate-workspace .estimate-stage-heading:hover .estimate-icon {
+  transform: scale(1.08) rotate(-3deg);
+}
+
+.estimate-workspace .estimate-option {
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s ease,
+    box-shadow 0.24s ease,
+    background-color 0.2s ease;
+}
+
+.estimate-workspace .estimate-option:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 24px rgba(8, 22, 36, 0.09);
+}
+
+.estimate-workspace .estimate-option:active {
+  transform: scale(0.985);
+}
+
+.estimate-workspace .estimate-summary {
+  border-radius: 18px;
+  box-shadow: 0 18px 40px rgba(8, 22, 36, 0.22);
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
+}
+
+.estimate-workspace .estimate-summary:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 24px 48px rgba(8, 22, 36, 0.28);
+}
+
+.estimate-workspace .estimate-preview {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
+}
+
+.estimate-workspace .estimate-summary:hover .estimate-preview {
+  transform: scale(1.015);
+}
+
+.estimate-workspace .estimate-report {
+  border-radius: 18px;
+  box-shadow: 0 18px 42px rgba(8, 22, 36, 0.1);
+  animation: calcReportReveal 0.48s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.estimate-workspace .selected-floor {
+  transition: border-color 0.25s ease, background-color 0.25s ease;
+}
+
+.estimate-workspace .actions .button {
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.2s ease,
+    box-shadow 0.22s ease;
+}
+
+.estimate-workspace .actions .button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px rgba(165, 39, 33, 0.24);
+}
+
+@keyframes calcWorkspaceEnter {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes calcStepIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes calcReportReveal {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .estimate-workspace,
+  .calc-step-stage,
+  .estimate-workspace .estimate-report,
+  .estimate-workspace .estimate-option,
+  .estimate-workspace .estimate-summary,
+  .estimate-workspace .estimate-preview,
+  .estimate-workspace .actions .button,
+  .estimate-workspace .estimate-stage-heading .estimate-icon {
+    animation: none !important;
+    transition: none !important;
+  }
+  .estimate-workspace .estimate-option:hover,
+  .estimate-workspace .estimate-summary:hover,
+  .estimate-workspace .estimate-summary:hover .estimate-preview,
+  .estimate-workspace .actions .button:hover:not(:disabled),
+  .estimate-workspace .estimate-stage-heading:hover .estimate-icon {
+    transform: none !important;
+  }
+}

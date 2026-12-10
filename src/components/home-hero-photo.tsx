@@ -72,11 +72,6 @@ export function HomeHeroPhoto({ image }: { image?: PublicImage }) {
           </div>
         );
       })}
-
-      <figcaption>
-        <span className="hero-caption-desktop">{image?.caption || 'Architectural illustration'}</span>
-        <span className="hero-caption-mobile">Architectural illustration</span>
-      </figcaption>
     </figure>
   );
 }

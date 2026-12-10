@@ -463,7 +463,7 @@ export function ServiceDetailShowcase({
               </Link>
               <Link href="/services" className={styles.sideLink}>
                 <ArrowRight size={14} aria-hidden="true" />
-                <span>View all {commercial ? '12' : '11'} services</span>
+                <span>View all 11 services</span>
               </Link>
             </div>
           </aside>

@@ -7,7 +7,7 @@ import {mediaSrc} from './paths';
 const featuredStories = [
   { platform:'YouTube', title:'FM Builders project showcase', href:'https://youtube.com/shorts/AOspAzpjMHM?si=90zGVdimkxdlroiZ' },
   { platform:'Instagram', title:'From the FM Builders team', href:'https://www.instagram.com/reel/Db5yXWNvr3O/?knvt=OWtrdmFtdDYyOXJz' },
-  { platform:'Facebook', title:'A homeowner shares her experience', href:'https://www.facebook.com/share/v/1AJeA1URiU/' },
+  { platform:'Facebook', title:'A house owner shares her experience', href:'https://www.facebook.com/share/v/1AJeA1URiU/' },
 ] as const;
 
 function youtubeStoryEmbed(href:string) {

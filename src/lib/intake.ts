@@ -31,7 +31,7 @@ export async function submitLead(raw:unknown) {
   }
   const settings=await company();
   if ((v.type==='JV' && (!settings.jv || !await entry('page','joint-venture'))) || (v.type==='REFERRAL' && (!settings.referral || !await entry('page','referral')))) throw new HttpError(404,'This form is unavailable.');
-  if(v.service && !services.some(s=>s.slug===v.service && (s.slug!=='commercial-construction' || settings.commercial))) throw new HttpError(400,'Select a valid service.');
+  if(v.service && !services.some(s=>s.slug===v.service)) throw new HttpError(400,'Select a valid service.');
   if(v.project && !await entry('project',v.project)) throw new HttpError(400,'This project is unavailable.');
   if (v.tier || v.rateId) {
     const versions=await Promise.all(families.map(active=>activeRate(active)));

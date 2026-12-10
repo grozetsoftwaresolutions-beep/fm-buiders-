@@ -2,23 +2,25 @@
 
 import {useRef,useState} from 'react';
 import Link from 'next/link';
-import {Building2,Calculator,Crown,Download,House,Layers3,Package,SlidersHorizontal} from 'lucide-react';
-import {areaUnits,calculate,defaultGeometry,eligibleTiers,estimateReport,extraBaseRate,fixedExtraArea,inr,previewExtra,sqft,type Catalog,type EstimateInput,type Report} from '@/lib/estimate';
+import {Building2,Calculator,Download,House,Layers3,Package,SlidersHorizontal,UserRound} from 'lucide-react';
+import {areaUnits,calculate,defaultGeometry,eligibleTiers,estimateReport,extraBaseRate,fixedExtraArea,inr,previewExtra,sqft,tierUpperFloorRatePaise,type Catalog,type EstimateInput,type Report} from '@/lib/estimate';
 import {LeadForm,post} from './forms';
 import {EstimateProgress,QuantityField} from './estimate-controls';
 import {AreaConversions,ExtraIcon,FloorDrawing,PackageDetails} from './estimate-details';
 import pkgStyles from './calculator-packages.module.css';
+import './calculator-page.css';
 import {ReportView} from './calculator';
 
-const titles=['Set your site dimensions','Choose how many floors','Choose a construction package','Any extra requirements?'];
+const OWNER_WHATSAPP='919791466531';
+const titles=['Set your site dimensions','Choose how many floors','Choose a construction package','Any extra requirements?','Your contact details'];
 const plotPresets=[600,800,1200,1500,2000,2400];
 const floorPresets=[600,800,1200,1500,2000,2500];
-const stageIcons=[House,Layers3,Package,SlidersHorizontal];
-const stageNotes=['Enter the plot size and the area to be built at ground level.','Choose a floor count and adjust upper floors if needed.','Compare the rates and review the scope for each package.','These add-ons are on top of the base construction estimate.'];
+const stageIcons=[House,Layers3,Package,SlidersHorizontal,UserRound];
+const stageNotes=['Enter the plot size and the area to be built at ground level.','Choose a floor count and adjust upper floors if needed.','Compare the rates and review the scope for each package.','These add-ons are on top of the base construction estimate.','Enter your details to send your requirements and view your estimation report.'];
 type Selection=EstimateInput['extras'][number];
 type Saved={id:string;token:string;effective:string;report:Report};
 type PlanningResult={report:Report;id?:never;token?:never;effective?:never};
-const packageIcons=new Map([['standard',House],['premium',Building2],['luxury',Crown]]);
+const packageIcons=new Map([['standard',House],['premium',Building2]]);
 
 export function CalculatorWizard({config,version,effective,preset,enabled}:{config?:Catalog;version?:string;effective?:string;preset?:string;enabled:boolean}) {
   const limits=config?.geometry??defaultGeometry;
@@ -30,6 +32,10 @@ export function CalculatorWizard({config,version,effective,preset,enabled}:{conf
   const [areas,setAreas]=useState(['','','','']);
   const [tier,setTier]=useState(preset??config?.tiers.find(t=>t.eligible&&t.unit==='area')?.id??'');
   const [extras,setExtras]=useState<Selection[]>([]);
+  const [clientName,setClientName]=useState('');
+  const [clientPhone,setClientPhone]=useState('');
+  const [clientLocation,setClientLocation]=useState('');
+  const [clientNotes,setClientNotes]=useState('');
   const [result,setResult]=useState<Saved|PlanningResult|null>(null);
   const [quote,setQuote]=useState(false);
   const [busy,setBusy]=useState(false);
@@ -80,12 +86,49 @@ export function CalculatorWizard({config,version,effective,preset,enabled}:{conf
     if(step===1&&!activeTier)setTier(available[0]?.id??'');
     navigate(step+1);
   }
+  function sendWhatsAppReport(report:Report) {
+    const floorLines=report.floors.map((areaHundredths,i)=>
+      `  • ${i===0?'Ground Floor':`Floor ${i}`}: ${sqft(areaHundredths)} sq.ft`
+    );
+    const selectedExtras=extras.map(sel=>{
+      const ex=config?.extras.find(e=>e.id===sel.id);
+      return ex?`  • ${ex.name}${ex.unit!=='fixed'&&!fixedExtraArea(ex)?` (${sel.quantity} ${ex.unit})`:''}`:null;
+    }).filter((item):item is string=>Boolean(item));
+    const lines=[
+      '*New Construction Estimate — FM Builders*',
+      '',
+      '*Client Details*',
+      `• Name: ${clientName.trim()}`,
+      `• Phone: ${clientPhone.trim()}`,
+      `• Location: ${clientLocation.trim()}`,
+      ...(clientNotes.trim()?[`• Notes: ${clientNotes.trim()}`]:[]),
+      '',
+      '*Project Summary*',
+      `• Package: ${report.tier}`,
+      ...(report.plot!==null?[`• Plot Area: ${sqft(report.plot)} sq.ft`]:[]),
+      `• Floors: ${report.floors.length===1?'Ground only':`Ground + ${report.floors.length-1}`}`,
+      ...floorLines,
+      `• Total Built-up Area: ${sqft(report.measuredArea)} sq.ft`,
+      ...(selectedExtras.length>0?['','*Selected Extras*',...selectedExtras]:[]),
+      '',
+      '*Estimated Cost*',
+      `• Total: ${inr(report.totalPaise)}`,
+    ];
+    window.open(`https://wa.me/${OWNER_WHATSAPP}?text=${encodeURIComponent(lines.join('\n'))}`,'_blank','noopener,noreferrer');
+  }
   async function generate() {
     if(!config)return;
+    const digits=clientPhone.replace(/\D/g,'');
+    if(!clientName.trim()||digits.length<10||!clientLocation.trim()){
+      setError('Please enter your name, a valid 10-digit mobile number, and your location.');
+      return;
+    }
     setError('');
     if(!version){
       try {
-        setResult({report:estimateReport(input,config)});
+        const report=estimateReport(input,config);
+        sendWhatsAppReport(report);
+        setResult({report});
         focusHeading();
       } catch (error) {
         setError(error instanceof Error?error.message:'Could not generate the estimate.');
@@ -96,6 +139,7 @@ export function CalculatorWizard({config,version,effective,preset,enabled}:{conf
     try {
       const {response,data}=await post('/api/public/estimate',{version,input});
       if(!response.ok){setError(data.error||'Could not generate the estimate.');setStale(response.status===409);return;}
+      sendWhatsAppReport(data.report);
       setResult(data);setQuote(false);focusHeading();
     } catch {setError('Could not generate the estimate. Please retry.');}
     finally {setBusy(false);}
@@ -158,9 +202,9 @@ export function CalculatorWizard({config,version,effective,preset,enabled}:{conf
     </div>;
   }
 
-  if(result)return <div className="estimate-workspace"><EstimateProgress step={4}/><div className="calculator-panel estimate-report">
+  if(result)return <div className="estimate-workspace"><EstimateProgress step={5}/><div className="calculator-panel estimate-report">
     <h2 ref={heading} tabIndex={-1}>Your construction estimate</h2>
-    <p>{result.report.tier} · {inr(result.report.ratePaise)} per sq.ft {result.effective?'· Rate effective '+new Date(result.effective).toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata'}):'· Planning estimate'}</p>
+    <p>{result.report.tier} · {inr(result.report.ratePaise)} per sq.ft{result.report.upperFloorRatePaise && result.report.floors.length > 1 ? ` (Ground) · ${inr(result.report.upperFloorRatePaise)} per sq.ft (1st–3rd floors)` : ''} {result.effective?'· Rate effective '+new Date(result.effective).toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata'}):'· Planning estimate'}</p>
     {result.id&&<p>Reference <span className="wrap-word">{result.id}</span></p>}
     <ReportView report={result.report}/>
     {error&&<p className="notice error" role="alert">{error}</p>}
@@ -172,7 +216,8 @@ export function CalculatorWizard({config,version,effective,preset,enabled}:{conf
   return <div className="estimate-workspace">
     <EstimateProgress step={step}/>
     <div className="estimate-layout">
-      <form className="estimate-stage form-stack" onSubmit={event=>{event.preventDefault();if(blocked||busy)return;if(step<3)advance();else void generate();}}>
+      <form className="estimate-stage form-stack" onSubmit={event=>{event.preventDefault();if(blocked||busy)return;if(step<4)advance();else void generate();}}>
+        <div key={step} className="calc-step-stage">
         <header className="estimate-stage-heading"><span className="estimate-icon" aria-hidden="true"><StageIcon size={23}/></span><div>
           <h2 ref={heading} tabIndex={-1}>{titles[step]}</h2><p>{stageNotes[step]}</p>
         </div></header>
@@ -198,12 +243,13 @@ export function CalculatorWizard({config,version,effective,preset,enabled}:{conf
           {!equal&&areas.slice(1,count).map((value,index)=><QuantityField key={index} label={'Floor '+(index+1)+' area in '+measure.symbol}
             value={value} onChange={next=>setArea(index+1,next)} min={minimum(limits.minFloor)} max={maximum(limits.maxFloor)}/>)}
         </>}
-        {step===2&&(available.length>0?<fieldset><legend>{version?'Published residential packages':'Residential planning packages'}</legend><div className={pkgStyles.packageGrid} data-tiers={available.length}>
-          {available.map(item=>{
+        {step===2&&(available.length>0?<fieldset><legend>{version?'Published residential packages':'Residential planning packages'}</legend><div className={pkgStyles.packageGrid} data-tiers={available.filter(i=>i.id!=='luxury').length}>
+          {available.filter(i=>i.id!=='luxury').map(item=>{
             const Icon=packageIcons.get(item.id)??Package;
-            const themeClass=item.id==='premium'?pkgStyles.premium:item.id==='luxury'?pkgStyles.luxury:'';
-            const badgeText=item.id==='premium'?'Most Popular':item.id==='luxury'?'Tailored Finish':'Practical Build';
+            const themeClass=item.id==='standard'?pkgStyles.standard:item.id==='premium'?pkgStyles.premium:'';
+            const badgeText=item.id==='premium'?'Most Popular':'Practical Build';
             const selectedClass=tier===item.id?pkgStyles.selected:'';
+            const upperRate=tierUpperFloorRatePaise(item);
             return <label className={`${pkgStyles.packageCard} ${themeClass} ${selectedClass}`} key={item.id}>
               <input type="radio" name="tier" checked={tier===item.id} onChange={()=>setTier(item.id)}/>
               <span className={pkgStyles.cardTop}>
@@ -211,7 +257,7 @@ export function CalculatorWizard({config,version,effective,preset,enabled}:{conf
                 <span className={pkgStyles.badge}>{badgeText}</span>
               </span>
               <strong className={pkgStyles.tierName}>{item.name}</strong>
-              <small className={pkgStyles.tierRate}>{inr(item.ratePaise!)} per sq.ft</small>
+              <small className={pkgStyles.tierRate}>{upperRate!==null?`${inr(item.ratePaise!)}/sq.ft Ground · ${inr(upperRate)}/sq.ft 1st–3rd`:`${inr(item.ratePaise!)} per sq.ft`}</small>
             </label>;})}
         </div>{activeTier&&config&&<PackageDetails key={activeTier.id} tier={activeTier} specs={config.specs} duration={duration} planning={!version}/>}{version&&<Link href="/pricing/residential" target="_blank" rel="noopener">Compare package specifications (opens in a new tab)</Link>}</fieldset>:
           <div className="notice"><h3>{config?'No package covers these inputs':'Construction rates are awaiting publication'}</h3><p>Use the area summary to discuss your project with FM Builders.</p><Link href="/contact?service=estimation-budgeting">Request a tailored estimate</Link></div>)}
@@ -221,9 +267,18 @@ export function CalculatorWizard({config,version,effective,preset,enabled}:{conf
           {config?.extras.every(item=>parkingOptions.includes(item))&&<p>Any other requirements can be priced in your detailed quote.</p>}
           <p className="muted">{config?.disclaimer}</p>
         </>}
+        {step===4&&<div className="form-stack">
+          <div className="form-grid">
+            <label>Your full name<input type="text" required placeholder="e.g. Rajesh Kumar" value={clientName} onChange={e=>setClientName(e.target.value)}/></label>
+            <label>Mobile / WhatsApp number<input type="tel" required inputMode="tel" placeholder="e.g. 9876543210" value={clientPhone} onChange={e=>setClientPhone(e.target.value)}/></label>
+          </div>
+          <label>Site location / Town / District<input type="text" required placeholder="e.g. Kumbakonam, Thanjavur" value={clientLocation} onChange={e=>setClientLocation(e.target.value)}/></label>
+          <label>Additional notes (optional)<textarea rows={3} placeholder="Any specific site details or timeline preferences" value={clientNotes} onChange={e=>setClientNotes(e.target.value)}/></label>
+        </div>}
+        </div>
         {error&&<p className="notice error" role="alert">{error} {stale&&<button type="button" className="text-button" onClick={()=>location.reload()}>Refresh rates</button>}</p>}
         <div className="actions">{step>0&&<button className="button button-outline" type="button" onClick={()=>navigate(step-1)}>Back</button>}
-          {!blocked&&<button className="button" disabled={busy}>{step<3?['Continue to floors','Continue to packages','Continue to extras'][step]:busy?'Calculating…':<><Calculator size={17}/> Generate estimate</>}</button>}</div>
+          {!blocked&&<button className="button" disabled={busy}>{step<4?['Continue to floors','Continue to packages','Continue to extras','Continue to your details'][step]:busy?'Calculating…':<><Calculator size={17}/> Next — View Report</>}</button>}</div>
       </form>
       <aside className="estimate-summary"><h3>Your project at a glance</h3><dl>
         <div><dt>Plot area</dt><dd>{plot?format.format(Number(plot))+' '+measure.symbol:'—'}</dd></div>

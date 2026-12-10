@@ -1,6 +1,6 @@
 .packageGrid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
 }
 
@@ -97,56 +97,56 @@
   box-shadow: 0 0 0 2px rgba(165, 39, 33, 0.28), 0 14px 28px rgba(11, 27, 43, 0.12);
 }
 
-.premium {
+.standard {
   background: linear-gradient(160deg, #081624 0%, #102a45 60%, #163d61 100%);
   border-color: #1e4b75;
   color: #ffffff;
 }
 
-.premium .iconWrap {
+.standard .iconWrap {
   background: rgba(255, 255, 255, 0.12);
   border-color: rgba(255, 255, 255, 0.22);
   color: #ff9c92;
 }
 
-.premium .badge {
+.standard .badge {
   background: #a52721;
   border-color: #c8443d;
   color: #ffffff;
 }
 
-.premium .tierRate {
+.standard .tierRate {
   color: #c8d9e8;
 }
 
-.premium.selected {
+.standard.selected {
   border-color: #ff8a7e;
   box-shadow: 0 0 0 2px rgba(255, 138, 126, 0.45), 0 18px 34px rgba(8, 22, 36, 0.34);
 }
 
-.luxury {
+.premium {
   background: linear-gradient(155deg, #fffdf7 0%, #faecc7 48%, #eed086 100%);
   border-color: #d4af37;
   color: #1d1607;
 }
 
-.luxury .iconWrap {
+.premium .iconWrap {
   background: linear-gradient(135deg, #fff8e3, #f3d88e);
   border-color: #d4af37;
   color: #8a630a;
 }
 
-.luxury .badge {
+.premium .badge {
   background: linear-gradient(135deg, #b8860b, #d4af37);
   border-color: #9e740b;
   color: #ffffff;
 }
 
-.luxury .tierRate {
+.premium .tierRate {
   color: #5a4004;
 }
 
-.luxury.selected {
+.premium.selected {
   border-color: #9e740b;
   box-shadow: 0 0 0 2px rgba(184, 134, 11, 0.38), 0 16px 32px rgba(176, 132, 24, 0.24);
 }

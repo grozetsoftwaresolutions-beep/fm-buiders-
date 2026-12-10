@@ -207,7 +207,7 @@ async function About() {
 
 async function ServicePage({slug}:{slug?:string}) {
   const [c,managed]=await Promise.all([company(),entries('service',{size:60})]);
-  const visible=services.filter(s=>s.slug!=='commercial-construction'||c.commercial).map(s=>{
+  const visible=services.map(s=>{
     const item=managed.find(row=>row.slug===s.slug)?.published;
     return item?{...s,title:item.title,summary:item.summary||s.summary}:s;
   });
@@ -234,7 +234,7 @@ async function ServicePage({slug}:{slug?:string}) {
 
 async function Contact({query}:{query:Query}) {
   const [c,item]=await Promise.all([company(),entry('page','contact')]);
-  const service=services.find(s=>s.slug===read(query,'service')&&(s.slug!=='commercial-construction'||c.commercial));
+  const service=services.find(s=>s.slug===read(query,'service'));
   const project=read(query,'project')?await entry('project',read(query,'project')):null;
   return <><PageLead className="contact-page-lead" title={item?.published.title||baseTitles.contact} summary={item?.published.summary||'Tell us what you’re planning and where the work will take place.'}/>
     <section className="section" style={{paddingBlock:'28px 44px'}}><div className="wrap contact-grid"><aside className="panel"><h2>{c.title}</h2><p><MapPin size={15}/> {c.address||c.locality}</p><p>Serving the {c.region}</p>{c.hours&&<p>{c.hours}</p>}{c.map&&<p><a href={c.map}>Open map</a></p>}<Channels/><Blocks item={item}/></aside>
@@ -266,7 +266,7 @@ export default async function Route({params,searchParams}:Props) {
   if(root==='cost-calculator') {
     const [rate,enabled]=await Promise.all([activeRate('residential'),intakeEnabled()]);
     const config=rate?.config??(await hasEffectivePublishedRate('residential')?undefined:residentialPlanningRates);
-    return <><PageLead title="House construction cost calculator" summary="Plan your build floor by floor. Compare FM Builders packages and build an itemised estimate."/>
+    return <><PageLead className="calculator-page-lead" title="House construction cost calculator" summary="Plan your build floor by floor. Compare FM Builders packages and build an itemised estimate."/>
       <section className="section estimate-section"><div className="wrap">
         <CalculatorWizard key={rate?.id??'area-planner'} config={config} version={rate?.id} effective={rate?.effective_at.toISOString()} preset={read(query,'tier')} enabled={enabled}/>
       </div></section>
