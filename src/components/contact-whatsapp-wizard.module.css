@@ -1,14 +1,16 @@
 .wizard {
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 14px;
+  margin-top: 8px;
   animation: wizardEnter 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .progressWrap {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 7px;
 }
 
 .progressMeta {
@@ -65,11 +67,9 @@
 }
 
 .stage {
-  min-height: 240px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 18px;
+  gap: 16px;
 }
 
 .slideForward {
@@ -105,8 +105,9 @@
 }
 
 .textInput {
+  box-sizing: border-box;
   width: 100%;
-  padding: 13px 15px;
+  padding: 12px 14px;
   border-radius: 11px;
   border: 1.5px solid #cddde9;
   background: #f9fcfe;
@@ -120,6 +121,11 @@
   border-color: #153b72;
   background: #ffffff;
   box-shadow: 0 0 0 4px rgba(21, 59, 114, 0.12);
+}
+
+.selectInput {
+  padding-right: 40px;
+  cursor: pointer;
 }
 
 .phoneRow {

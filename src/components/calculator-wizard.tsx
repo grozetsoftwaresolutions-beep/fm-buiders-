@@ -7,6 +7,7 @@ import {areaUnits,calculate,defaultGeometry,eligibleTiers,estimateReport,extraBa
 import {LeadForm,post} from './forms';
 import {EstimateProgress,QuantityField} from './estimate-controls';
 import {AreaConversions,ExtraIcon,FloorDrawing,PackageDetails} from './estimate-details';
+import pkgStyles from './calculator-packages.module.css';
 import {ReportView} from './calculator';
 
 const titles=['Set your site dimensions','Choose how many floors','Choose a construction package','Any extra requirements?'];
@@ -197,11 +198,21 @@ export function CalculatorWizard({config,version,effective,preset,enabled}:{conf
           {!equal&&areas.slice(1,count).map((value,index)=><QuantityField key={index} label={'Floor '+(index+1)+' area in '+measure.symbol}
             value={value} onChange={next=>setArea(index+1,next)} min={minimum(limits.minFloor)} max={maximum(limits.maxFloor)}/>)}
         </>}
-        {step===2&&(available.length>0?<fieldset><legend>{version?'Published residential packages':'Residential planning packages'}</legend><div className="estimate-options package-options" data-tiers={available.length}>
+        {step===2&&(available.length>0?<fieldset><legend>{version?'Published residential packages':'Residential planning packages'}</legend><div className={pkgStyles.packageGrid} data-tiers={available.length}>
           {available.map(item=>{
             const Icon=packageIcons.get(item.id)??Package;
-            return <label className="estimate-option" key={item.id}><input type="radio" name="tier" checked={tier===item.id} onChange={()=>setTier(item.id)}/><span className="estimate-icon" aria-hidden="true"><Icon size={22}/></span>
-            <span><strong>{item.name}</strong><small>{inr(item.ratePaise!)} per sq.ft</small></span></label>;})}
+            const themeClass=item.id==='premium'?pkgStyles.premium:item.id==='luxury'?pkgStyles.luxury:'';
+            const badgeText=item.id==='premium'?'Most Popular':item.id==='luxury'?'Tailored Finish':'Practical Build';
+            const selectedClass=tier===item.id?pkgStyles.selected:'';
+            return <label className={`${pkgStyles.packageCard} ${themeClass} ${selectedClass}`} key={item.id}>
+              <input type="radio" name="tier" checked={tier===item.id} onChange={()=>setTier(item.id)}/>
+              <span className={pkgStyles.cardTop}>
+                <span className={pkgStyles.iconWrap} aria-hidden="true"><Icon size={20}/></span>
+                <span className={pkgStyles.badge}>{badgeText}</span>
+              </span>
+              <strong className={pkgStyles.tierName}>{item.name}</strong>
+              <small className={pkgStyles.tierRate}>{inr(item.ratePaise!)} per sq.ft</small>
+            </label>;})}
         </div>{activeTier&&config&&<PackageDetails key={activeTier.id} tier={activeTier} specs={config.specs} duration={duration} planning={!version}/>}{version&&<Link href="/pricing/residential" target="_blank" rel="noopener">Compare package specifications (opens in a new tab)</Link>}</fieldset>:
           <div className="notice"><h3>{config?'No package covers these inputs':'Construction rates are awaiting publication'}</h3><p>Use the area summary to discuss your project with FM Builders.</p><Link href="/contact?service=estimation-budgeting">Request a tailored estimate</Link></div>)}
         {step===3&&<>

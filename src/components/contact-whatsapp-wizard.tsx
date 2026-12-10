@@ -65,13 +65,13 @@ export function ContactWhatsappWizard({
 }) {
   const [step, setStep] = useState(0);
   const [direction, setDirection] = useState<'forward' | 'back'>('forward');
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
+  const [enquiryType, setEnquiryType] = useState(initialEnquiry || ENQUIRY_TYPES[0]);
   const [town, setTown] = useState('');
   const [districtQuery, setDistrictQuery] = useState('');
   const [district, setDistrict] = useState('');
   const [dropdownOpen, setDropdownOpen] = useState(false);
-  const [enquiryType, setEnquiryType] = useState(initialEnquiry || ENQUIRY_TYPES[0]);
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
   const [sqft, setSqft] = useState('');
   const [error, setError] = useState('');
 
@@ -85,18 +85,7 @@ export function ContactWhatsappWizard({
 
   function goNext() {
     setError('');
-    if (step === 0 && name.trim().length < 2) {
-      setError('Please enter your name to continue.');
-      return;
-    }
     if (step === 1) {
-      const digits = phone.replace(/\D/g, '');
-      if (digits.length < 10) {
-        setError('Please enter a valid 10-digit phone number.');
-        return;
-      }
-    }
-    if (step === 2) {
       const chosenDistrict = district || (filteredDistricts.length === 1 ? filteredDistricts[0] : districtQuery.trim());
       if (!chosenDistrict) {
         setError('Please select or type your district in Tamil Nadu.');
@@ -104,6 +93,17 @@ export function ContactWhatsappWizard({
       }
       if (!district) setDistrict(chosenDistrict);
       setDropdownOpen(false);
+    }
+    if (step === 2) {
+      if (name.trim().length < 2) {
+        setError('Please enter your full name.');
+        return;
+      }
+      const digits = phone.replace(/\D/g, '');
+      if (digits.length < 10) {
+        setError('Please enter a valid 10-digit phone number.');
+        return;
+      }
     }
     setDirection('forward');
     setStep((s) => Math.min(3, s + 1));
@@ -116,16 +116,17 @@ export function ContactWhatsappWizard({
   }
 
   function handleSendWhatsapp() {
+    setError('');
     const chosenDistrict = district || districtQuery.trim() || 'Tamil Nadu';
     const locationLine = town.trim() ? `${town.trim()}, ${chosenDistrict}, Tamil Nadu` : `${chosenDistrict}, Tamil Nadu`;
     const lines = [
       'Hello FM Builders,',
       'I would like to enquire about a project:',
       '',
+      `Enquiry Type: ${enquiryType}`,
+      `Location: ${locationLine}`,
       `Name: ${name.trim()}`,
       `Phone: +91 ${phone.trim()}`,
-      `Location: ${locationLine}`,
-      `Enquiry Type: ${enquiryType}`,
       ...(sqft.trim() ? [`Built-up Area: ${sqft.trim()} sq.ft`] : []),
       ...(projectTitle ? [`Reference Project: ${projectTitle}`] : []),
     ];
@@ -158,47 +159,32 @@ export function ContactWhatsappWizard({
       <div key={step} className={`${styles.stage} ${slideClass}`}>
         {step === 0 && (
           <div className={styles.questionBlock}>
-            <h3 className={styles.questionTitle}>1. What is your name?</h3>
-            <p className={styles.questionHint}>Let us know who we will be speaking with.</p>
+            <h3 className={styles.questionTitle}>1. What is your consultation about?</h3>
+            <p className={styles.questionHint}>Choose the service or consultation type you need help with.</p>
             <div className={styles.inputWrap}>
-              <input
-                type="text"
-                className={styles.textInput}
-                placeholder="Enter your full name"
-                value={name}
-                onChange={(e) => { setName(e.target.value); setError(''); }}
-                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); goNext(); } }}
-                autoFocus
-              />
+              <select
+                className={`${styles.textInput} ${styles.selectInput}`}
+                value={enquiryType}
+                onChange={(e) => setEnquiryType(e.target.value)}
+                aria-label="Consultation type"
+              >
+                {initialEnquiry && !ENQUIRY_TYPES.includes(initialEnquiry as (typeof ENQUIRY_TYPES)[number]) && (
+                  <option value={initialEnquiry}>{initialEnquiry}</option>
+                )}
+                {ENQUIRY_TYPES.map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown size={18} className={styles.dropdownIcon} aria-hidden="true" />
             </div>
-            {error && <p className={styles.errorMsg}>{error}</p>}
           </div>
         )}
 
         {step === 1 && (
           <div className={styles.questionBlock}>
-            <h3 className={styles.questionTitle}>2. What is your phone number?</h3>
-            <p className={styles.questionHint}>Share your mobile or WhatsApp number for quick follow-up.</p>
-            <div className={styles.phoneRow}>
-              <span className={styles.countryCode}>+91</span>
-              <input
-                type="tel"
-                inputMode="numeric"
-                className={styles.textInput}
-                placeholder="98765 43210"
-                value={phone}
-                onChange={(e) => { setPhone(e.target.value); setError(''); }}
-                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); goNext(); } }}
-                autoFocus
-              />
-            </div>
-            {error && <p className={styles.errorMsg}>{error}</p>}
-          </div>
-        )}
-
-        {step === 2 && (
-          <div className={styles.questionBlock}>
-            <h3 className={styles.questionTitle}>3. Select your district &amp; town</h3>
+            <h3 className={styles.questionTitle}>2. Select your district &amp; town</h3>
             <p className={styles.questionHint}>Choose from Tamil Nadu districts or start typing to filter.</p>
 
             <div className={styles.dropdownBox}>
@@ -266,24 +252,44 @@ export function ContactWhatsappWizard({
           </div>
         )}
 
+        {step === 2 && (
+          <div className={styles.questionBlock}>
+            <h3 className={styles.questionTitle}>3. Your contact details</h3>
+            <p className={styles.questionHint}>Enter your name and mobile number.</p>
+
+            <div className={styles.inputWrap}>
+              <input
+                type="text"
+                className={styles.textInput}
+                placeholder="Enter your full name"
+                value={name}
+                onChange={(e) => { setName(e.target.value); setError(''); }}
+                aria-label="Full name"
+                autoFocus
+              />
+            </div>
+
+            <div className={styles.phoneRow}>
+              <span className={styles.countryCode}>+91</span>
+              <input
+                type="tel"
+                inputMode="numeric"
+                className={styles.textInput}
+                placeholder="Mobile number (e.g. 98765 43210)"
+                value={phone}
+                onChange={(e) => { setPhone(e.target.value); setError(''); }}
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); goNext(); } }}
+                aria-label="Mobile number"
+              />
+            </div>
+            {error && <p className={styles.errorMsg}>{error}</p>}
+          </div>
+        )}
+
         {step === 3 && (
           <div className={styles.questionBlock}>
-            <h3 className={styles.questionTitle}>4. Choose your enquiry type</h3>
-            <p className={styles.questionHint}>Select what you need help with, then send directly on WhatsApp.</p>
-
-            <div className={styles.enquiryGrid}>
-              {ENQUIRY_TYPES.map((item) => (
-                <button
-                  key={item}
-                  type="button"
-                  className={`${styles.enquiryOption} ${enquiryType === item ? styles.enquiryOptionActive : ''}`}
-                  onClick={() => setEnquiryType(item)}
-                >
-                  <span>{item}</span>
-                  {enquiryType === item && <Check size={16} aria-hidden="true" />}
-                </button>
-              ))}
-            </div>
+            <h3 className={styles.questionTitle}>4. Approximate built-up area (optional)</h3>
+            <p className={styles.questionHint}>Share your estimated square feet if known, or send directly.</p>
 
             <div className={styles.inputWrap}>
               <input
@@ -294,17 +300,18 @@ export function ContactWhatsappWizard({
                 value={sqft}
                 onChange={(e) => setSqft(e.target.value)}
                 aria-label="Approximate area in square feet (optional)"
+                autoFocus
               />
             </div>
 
             <div className={styles.summaryBox}>
-              <div><strong>Name:</strong> {name.trim()}</div>
-              <div><strong>Phone:</strong> +91 {phone.trim()}</div>
+              <div><strong>Consultation:</strong> {enquiryType}</div>
               <div>
                 <strong>Location:</strong>{' '}
                 {town.trim() ? `${town.trim()}, ${district || districtQuery.trim()}` : district || districtQuery.trim()}, Tamil Nadu
               </div>
-              <div><strong>Enquiry:</strong> {enquiryType}</div>
+              <div><strong>Name:</strong> {name.trim()}</div>
+              <div><strong>Phone:</strong> +91 {phone.trim()}</div>
               {sqft.trim() && <div><strong>Area:</strong> {sqft.trim()} sq.ft</div>}
             </div>
           </div>

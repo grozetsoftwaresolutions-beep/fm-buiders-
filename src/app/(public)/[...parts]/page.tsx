@@ -237,7 +237,7 @@ async function Contact({query}:{query:Query}) {
   const service=services.find(s=>s.slug===read(query,'service')&&(s.slug!=='commercial-construction'||c.commercial));
   const project=read(query,'project')?await entry('project',read(query,'project')):null;
   return <><PageLead className="contact-page-lead" title={item?.published.title||baseTitles.contact} summary={item?.published.summary||'Tell us what you’re planning and where the work will take place.'}/>
-    <section className="section"><div className="wrap contact-grid"><aside className="panel"><h2>{c.title}</h2><p><MapPin size={15}/> {c.address||c.locality}</p><p>Serving the {c.region}</p>{c.hours&&<p>{c.hours}</p>}{c.map&&<p><a href={c.map}>Open map</a></p>}<Channels/><Blocks item={item}/></aside>
+    <section className="section" style={{paddingBlock:'28px 44px'}}><div className="wrap contact-grid"><aside className="panel"><h2>{c.title}</h2><p><MapPin size={15}/> {c.address||c.locality}</p><p>Serving the {c.region}</p>{c.hours&&<p>{c.hours}</p>}{c.map&&<p><a href={c.map}>Open map</a></p>}<Channels/><Blocks item={item}/></aside>
     <div className="panel"><h2>{c.quoteLabel}</h2>{project&&<p>Discuss a project like {project.published.title}.</p>}
     <ContactWhatsappWizard initialEnquiry={service?.title} projectTitle={project?.published.title}/></div></div></section></>;
 }
