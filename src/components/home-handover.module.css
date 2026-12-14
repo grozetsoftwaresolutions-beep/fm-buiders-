@@ -93,9 +93,13 @@
   }
   .gallery {
     grid-template-columns:1fr;
+    justify-items:center;
     gap:8px;
   }
   .photo {
+    width:100%;
+    max-width:340px;
+    margin-inline:auto;
     aspect-ratio:16/9;
     max-height:175px;
     border-radius:10px;

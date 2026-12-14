@@ -8,6 +8,12 @@ export function SiteIntro() {
   const [dismissed, setDismissed] = useState(false);
 
   useEffect(() => {
+    const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+    if (nav?.type === 'reload' && window.location.pathname !== '/') {
+      window.location.replace('/');
+      return;
+    }
+
     const isReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
