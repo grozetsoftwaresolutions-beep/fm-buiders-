@@ -3,9 +3,9 @@
 
 .reel {
   display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
-  gap:24px clamp(16px,3vw,28px);
-  max-width:980px;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:24px clamp(14px,2vw,22px);
+  max-width:1160px;
   margin:24px auto 0;
   padding:0;
   list-style:none;
