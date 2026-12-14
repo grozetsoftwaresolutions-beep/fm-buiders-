@@ -2,7 +2,7 @@ import type {Metadata} from 'next';
 import Link from 'next/link';
 import Image from 'next/image';
 import {notFound,permanentRedirect} from 'next/navigation';
-import {MapPin} from 'lucide-react';
+import {Mail,MapPin,Phone} from 'lucide-react';
 import {activeRate,hasEffectivePublishedRate} from '@/lib/rates';
 import {residentialPlanningRates} from '@/lib/planning-rates';
 import {families,type Family} from '@/lib/estimate';
@@ -236,8 +236,10 @@ async function Contact({query}:{query:Query}) {
   const [c,item]=await Promise.all([company(),entry('page','contact')]);
   const service=services.find(s=>s.slug===read(query,'service'));
   const project=read(query,'project')?await entry('project',read(query,'project')):null;
+  const directPhone=c.phone||'+91 97914 66531';
+  const directEmail=c.email||'fmbuilderskumbakonam@gmail.com';
   return <><PageLead className="contact-page-lead" title={item?.published.title||baseTitles.contact} summary={item?.published.summary||'Tell us what you’re planning and where the work will take place.'}/>
-    <section className="section" style={{paddingBlock:'28px 44px'}}><div className="wrap contact-grid"><aside className="panel"><h2>{c.title}</h2><p><MapPin size={15}/> {c.address||c.locality}</p><p>Serving the {c.region}</p>{c.hours&&<p>{c.hours}</p>}{c.map&&<p><a href={c.map}>Open map</a></p>}<Channels/><Blocks item={item}/></aside>
+    <section className="section" style={{paddingBlock:'28px 44px'}}><div className="wrap contact-grid"><div className="contact-side-stack"><aside className="panel contact-info-card"><h2>{c.title}</h2><p><MapPin size={15}/> {c.address||c.locality}</p><p>Serving the {c.region}</p>{c.hours&&<p>{c.hours}</p>}{c.map&&<p><a href={c.map}>Open map</a></p>}<Channels/><Blocks item={item}/></aside><aside className="panel contact-direct-card"><h3>Direct contact</h3><ul className="contact-direct-list"><li><a href={'tel:'+directPhone.replace(/\s+/g,'')} className="contact-call-btn"><Phone size={15} aria-hidden="true"/><span>Call {directPhone}</span></a></li><li><a href={'mailto:'+directEmail}><Mail size={15} aria-hidden="true"/><span>{directEmail}</span></a></li></ul></aside></div>
     <div className="panel"><h2>{c.quoteLabel}</h2>{project&&<p>Discuss a project like {project.published.title}.</p>}
     <ContactWhatsappWizard initialEnquiry={service?.title} projectTitle={project?.published.title}/></div></div></section></>;
 }

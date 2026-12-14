@@ -728,6 +728,65 @@
   color: #9a6e08;
 }
 
+.estimate-stage-heading {
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.estimate-stage-title-wrap {
+  flex: 1;
+  min-width: 190px;
+}
+
+.estimate-report-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+
+.estimate-lang-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  margin-inline-start: auto;
+  font-size: .84rem;
+  font-weight: 700;
+  color: #081624;
+}
+
+.estimate-lang-picker select {
+  width: auto;
+  min-width: 132px;
+  min-height: 36px;
+  padding: 6px 32px 6px 14px;
+  border-radius: 999px;
+  border: 1px solid #081624;
+  background-color: #081624;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 11px center;
+  appearance: none;
+  color: #ffffff;
+  font-size: .84rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.estimate-stage .estimate-lang-picker select:focus {
+  background-color: #102a45;
+  border-color: #081624;
+  color: #ffffff;
+}
+
+.estimate-lang-picker select option {
+  background-color: #081624;
+  color: #ffffff;
+}
+
 .package-detail-scope {
   padding: 12px;
   min-width: 0;

@@ -2,13 +2,15 @@
 import {useState} from 'react';
 import {Building2,CarFront,Check,CirclePlus,Droplets,Grid2X2,House,MoveUp,SolarPanel,Video,Workflow} from 'lucide-react';
 import {areaUnits,inr,tierUpperFloorRatePaise,type Catalog,type EstimateInput} from '@/lib/estimate';
+import {CALC_TEXT,type CalcLang} from '@/lib/calculator-i18n';
 
 const format=new Intl.NumberFormat('en-IN',{maximumFractionDigits:2});
 
-export function AreaConversions({value,unit,label}:{value:string;unit:EstimateInput['unit'];label:string}) {
+export function AreaConversions({value,unit,label,lang='en'}:{value:string;unit:EstimateInput['unit'];label:string;lang?:CalcLang}) {
+  const t=CALC_TEXT[lang];
   const feet=Number(value)*areaUnits[unit].factor;
   return <dl className="estimate-readouts" aria-label={label}>
-    {(['sqft','sqyd','cent'] as const).map(key=><div key={key}><dt>{areaUnits[key].label}</dt>
+    {(['sqft','sqyd','cent'] as const).map(key=><div key={key}><dt>{t.units[key]}</dt>
       <dd>{feet>0?format.format(feet/areaUnits[key].factor):'—'}</dd></div>)}
   </dl>;
 }
@@ -38,26 +40,27 @@ export function ExtraIcon({extra}:{extra:Catalog['extras'][number]}) {
 }
 
 type Tier=Catalog['tiers'][number];
-export function PackageDetails({tier,specs,duration,planning=false}:{tier:Tier;specs:Catalog['specs'];duration?:string;planning?:boolean}) {
+export function PackageDetails({tier,specs,duration,planning=false,lang='en'}:{tier:Tier;specs:Catalog['specs'];duration?:string;planning?:boolean;lang?:CalcLang}) {
+  const t=CALC_TEXT[lang];
   const rows=specs.filter(spec=>Boolean(tier.specs[spec.id]?.trim()));
   const groups=Array.from(new Set(rows.map(spec=>spec.group)));
   const [group,setGroup]=useState<string|null>(()=>typeof window!=='undefined'&&window.innerWidth<=720?null:(groups[0]??null));
   const upperRate=tierUpperFloorRatePaise(tier);
   return <section className="package-detail" data-tier={tier.id} aria-label={tier.name+' package details'}>
     <div className="package-detail-rate">
-      <House size={24} aria-hidden="true"/><h3>{tier.name}</h3><strong>{inr(tier.ratePaise!)} <small>per sq.ft{upperRate!==null?' (Ground)':''}</small></strong>
-      {upperRate!==null&&<strong>{inr(upperRate)} <small>per sq.ft (1st–3rd floors)</small></strong>}
+      <House size={24} aria-hidden="true"/><h3>{t.tierNames[tier.id]??tier.name}</h3><strong>{inr(tier.ratePaise!)} <small>{t.perSqft}{upperRate!==null?` (${t.groundTag})`:''}</small></strong>
+      {upperRate!==null&&<strong>{inr(upperRate)} <small>{t.perSqft} ({t.upperFloorsTag})</small></strong>}
       {duration&&<p>{duration}</p>}{!planning&&tier.description&&<p>{tier.description}</p>}
     </div>
     <div className="package-detail-scope">
       {planning&&tier.description&&<p>{tier.description}</p>}
       {groups.length>0&&<>
-        <div className="package-groups" role="group" aria-label="Specification groups">{groups.map(name=><button type="button" key={name} aria-pressed={group===name} onClick={()=>setGroup(group===name?null:name)}>{name}</button>)}</div>
+        <div className="package-groups" role="group" aria-label="Specification groups">{groups.map(name=><button type="button" key={name} aria-pressed={group===name} onClick={()=>setGroup(group===name?null:name)}>{t.specGroups[name]??name}</button>)}</div>
         {group&&<dl className="package-specs">{rows.filter(row=>row.group===group).map(row=><div key={row.id}><dt><Grid2X2 aria-hidden="true" size={15}/>{row.name}</dt><dd>{tier.specs[row.id]}</dd></div>)}</dl>}
       </>}
-      {tier.includes.length>0&&<><h4>Included work</h4><ul className="package-includes">{tier.includes.map((item,i)=><li key={i}><Check size={14} aria-hidden="true"/>{item}</li>)}</ul></>}
-      {tier.excludes.length>0&&<><h4>Quoted separately</h4><p>{tier.excludes.join(' · ')}</p></>}
-      {groups.length===0&&tier.includes.length===0&&tier.excludes.length===0&&<p>Ask FM Builders for the detailed package scope.</p>}
+      {tier.includes.length>0&&<><h4>{t.includedWork}</h4><ul className="package-includes">{tier.includes.map((item,i)=><li key={i}><Check size={14} aria-hidden="true"/>{item}</li>)}</ul></>}
+      {tier.excludes.length>0&&<><h4>{t.quotedSeparately}</h4><p>{tier.excludes.join(' · ')}</p></>}
+      {groups.length===0&&tier.includes.length===0&&tier.excludes.length===0&&<p>{t.askForScope}</p>}
     </div>
   </section>;
 }
