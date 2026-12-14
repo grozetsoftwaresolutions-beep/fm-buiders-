@@ -160,6 +160,10 @@ summary::-webkit-details-marker { display:none; }
 @media (max-width:720px) { .footer-bottom { grid-template-columns:1fr; justify-items:center; text-align:center; } .footer-credit { white-space:normal; } }
 .contact-links { list-style:none; margin:0; padding:0; }
 .contact-links a { display:inline-flex; align-items:center; gap:7px; }
+.contact-links .channel-instagram { color:#E1306C; font-weight:600; }
+.contact-links .channel-youtube { color:#FF0000; font-weight:600; }
+.contact-links .channel-facebook { color:#1877F2; font-weight:600; }
+.footer .contact-links a { color:#e2f1fa; font-weight:inherit; }
 .page-lead { padding-block:23px clamp(34px,6vw,75px); }
 .page-lead h1 { font-size:clamp(2.4rem,5vw,4.45rem); margin-top:22px; max-width:25ch; }
 .page-lead p { max-width:60ch; font-size:1.12rem; }
