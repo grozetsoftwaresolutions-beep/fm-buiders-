@@ -48,7 +48,7 @@ export function HomeBranches() {
             target="_blank"
             rel="noopener noreferrer"
             className={styles.mapCard}
-            aria-label="Open FM Builders A.R.R. Road office location on Google Maps"
+            aria-label="View on Google Maps — FM Builders A.R.R. Road office location"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img

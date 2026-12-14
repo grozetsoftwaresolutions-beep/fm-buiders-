@@ -160,9 +160,9 @@ summary::-webkit-details-marker { display:none; }
 @media (max-width:720px) { .footer-bottom { grid-template-columns:1fr; justify-items:center; text-align:center; } .footer-credit { white-space:normal; } }
 .contact-links { list-style:none; margin:0; padding:0; }
 .contact-links a { display:inline-flex; align-items:center; gap:7px; }
-.contact-links .channel-instagram { color:#E1306C; font-weight:600; }
-.contact-links .channel-youtube { color:#FF0000; font-weight:600; }
-.contact-links .channel-facebook { color:#1877F2; font-weight:600; }
+.contact-links .channel-instagram { color:#C11B54; font-weight:600; }
+.contact-links .channel-youtube { color:#CC0000; font-weight:600; }
+.contact-links .channel-facebook { color:#1158B8; font-weight:600; }
 .footer .contact-links a { color:#e2f1fa; font-weight:inherit; }
 .contact-side-stack { display:grid; gap:14px; align-content:start; }
 .contact-info-card, .contact-direct-card { padding:16px 18px; }

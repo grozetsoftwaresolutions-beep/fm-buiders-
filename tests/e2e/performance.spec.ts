@@ -15,7 +15,7 @@ test('records throttled mobile homepage paint and layout shift',async({browser})
     new PerformanceObserver(list=>{for(const entry of list.getEntries()){const shift=entry as PerformanceEntry&{hadRecentInput:boolean;value:number};if(!shift.hadRecentInput)metrics.cls+=shift.value;}}).observe({type:'layout-shift',buffered:true});
   });
   await page.goto('/',{waitUntil:'networkidle'});
-  await page.locator('.hero-photo img').evaluate((img:HTMLImageElement)=>img.decode());
+  await page.locator('.hero-photo img').first().evaluate((img:HTMLImageElement)=>img.decode());
   const metrics=await page.evaluate(()=> (window as unknown as {fmMetrics:{lcp:number;cls:number}}).fmMetrics);
   expect(metrics.lcp).toBeGreaterThan(0);
   const artifact={...metrics,viewport:devices['Pixel 7'].viewport,network:{latencyMs:150,downloadKbps:1600,uploadKbps:750},cpuSlowdown:4,browser:browser.version()};

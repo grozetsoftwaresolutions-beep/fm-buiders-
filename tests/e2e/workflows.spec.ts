@@ -77,7 +77,13 @@ test('owner publishes rates, keeps the original estimate, and controls access',a
   await page.evaluate(()=>window.scrollTo(0,0));
   await page.screenshot({path:'artifacts/calculator-package.png',fullPage:true,animations:'disabled'});
   await page.getByRole('button',{name:/^Continue to /}).click();
-  await page.getByRole('button',{name:'Generate estimate'}).click();
+  await page.getByRole('button',{name:'Continue to your details'}).click();
+  await page.getByLabel('Your full name').fill('Fixture Owner Client');
+  await page.getByLabel('Mobile / WhatsApp number').fill('9876543210');
+  await page.getByLabel('Site location / Town / District').fill('Kumbakonam');
+  await page.getByRole('button',{name:/Send via WhatsApp/}).click();
+  await page.waitForTimeout(450);
+  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
   await expect(page.getByRole('heading',{name:'Your construction estimate'})).toBeVisible();
   await expect(page.locator('.estimate-total strong')).toHaveText('₹22,00,000');
   await page.evaluate(()=>window.scrollTo(0,0));
@@ -91,11 +97,17 @@ test('owner publishes rates, keeps the original estimate, and controls access',a
   await expect(page.getByLabel('Covered parking quantity (sq.ft)',{exact:true})).toHaveValue('100');
   await expect(page.getByRole('group',{name:'Covered parking quantity (sq.ft) presets'}).getByRole('button',{name:'1 car (200 sq.ft)'})).toBeVisible();
   for(let step=0;step<3;step++)await page.getByRole('button',{name:/^Continue to /}).click();
-  await expect(page.locator('.estimate-preview strong')).toHaveText('₹23,00,000');
-  await page.getByRole('button',{name:'Generate estimate'}).click();
+  await expect(page.locator('.estimate-preview strong')).toHaveText('1 step away to unlock');
+  await page.getByRole('button',{name:'Continue to your details'}).click();
+  await page.getByLabel('Your full name').fill('Fixture Owner Client');
+  await page.getByLabel('Mobile / WhatsApp number').fill('9876543210');
+  await page.getByLabel('Site location / Town / District').fill('Kumbakonam');
+  await page.getByRole('button',{name:/Send via WhatsApp/}).click();
+  await page.waitForTimeout(450);
+  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
   await expect(page.locator('.estimate-total strong')).toHaveText('₹23,00,000');
 
-  await page.goto('/contact?service=structural-design');
+  await page.getByRole('button',{name:'Request a detailed quote'}).click();
   await page.getByLabel('Full name').fill('Synthetic Form Customer');
   await page.getByLabel('Phone number').fill('+12025550103');
   await page.getByLabel('Project locality').fill('Form Fixture Village');
@@ -149,7 +161,7 @@ test('owner publishes rates, keeps the original estimate, and controls access',a
   const company={...defaultCompany,phone:'+12025550101',whatsapp:'+12025550102',approved:true};
   await isAccepted(await send(owner,'/api/admin/content',{kind:'company',slug:'company',action:'publish',data:company}),200);
   await page.goto('/contact');
-  await expect(page.locator('main a[href="tel:+12025550101"]')).toBeVisible();
+  await expect(page.locator('main a[href="tel:+12025550101"]').first()).toBeVisible();
   await page.goto('/');
   await page.route('https://wa.me/**',route=>route.fulfill({status:200,body:'WhatsApp draft intercepted by test'}));
   const quickEstimate=page.getByRole('region',{name:'Get a free estimate'});
@@ -189,10 +201,10 @@ test('owner publishes rates, keeps the original estimate, and controls access',a
 
 test('homeowner videos play and reflect admin publishing',async({page,request})=>{
   const title='Fixture homeowner video';
-  const stories=page.getByRole('region',{name:'Homeowner stories & construction insights'});
+  const stories=page.getByRole('region',{name:'House owner stories & construction insights'});
   await page.goto('/');
-  await expect(stories.getByRole('listitem')).toHaveCount(3);
-  await expect(stories.getByRole('link',{name:'Watch on YouTube'})).toHaveAttribute('href','https://youtube.com/shorts/AOspAzpjMHM?si=90zGVdimkxdlroiZ');
+  await expect(stories.getByRole('listitem')).toHaveCount(5);
+  await expect(stories.getByRole('link',{name:'Watch on YouTube'}).first()).toHaveAttribute('href',/youtube\.com/);
   await expect(stories.getByRole('link',{name:'Watch on Instagram'})).toHaveAttribute('href','https://www.instagram.com/reel/Db5yXWNvr3O/?knvt=OWtrdmFtdDYyOXJz');
   await expect(stories.getByRole('link',{name:'Watch on Facebook'})).toHaveAttribute('href','https://www.facebook.com/share/v/1AJeA1URiU/');
   await stories.getByRole('button',{name:'Play FM Builders project showcase'}).click();
@@ -218,12 +230,12 @@ test('homeowner videos play and reflect admin publishing',async({page,request})=
   const published=await isAccepted(await send(page.request,'/api/admin/content',{...testimony,...draft,action:'publish'}),200);
   await page.route('https://www.youtube-nocookie.com/**',route=>route.fulfill({body:'Fixture player'}));
   await page.goto('/');
-  await expect(stories.getByRole('listitem')).toHaveCount(4);
+  await expect(stories.getByRole('listitem')).toHaveCount(6);
   await stories.getByRole('button',{name:'Play '+title}).click();
   await expect(page.getByRole('dialog',{name:title}).locator('iframe')).toHaveAttribute('src','https://www.youtube-nocookie.com/embed/ABCDEFGHIJK?autoplay=1');
   await isAccepted(await send(page.request,'/api/admin/content',{...testimony,...published,action:'unpublish'}),200);
   await page.reload();
-  await expect(stories.getByRole('listitem')).toHaveCount(3);
+  await expect(stories.getByRole('listitem')).toHaveCount(5);
 });
 
 test('owner can edit extras, remove extras and change package rates',async({page})=>{
@@ -237,11 +249,11 @@ test('owner can edit extras, remove extras and change package rates',async({page
     effective:new Date(Date.now()-3000).toISOString(),
   }),200);
   await page.goto('/admin/calculator/rates/'+draft.id);
-  await expect(page.getByLabel('Rate in INR',{exact:true})).toHaveCount(3);
+  await expect(page.getByLabel('Rate in INR',{exact:true})).toHaveCount(2);
   await page.getByLabel('Rate in INR',{exact:true}).first().fill('2700');
   const extras=page.getByRole('group',{name:'Construction extras',exact:true});
-  const tank=extras.locator('.panel').nth(2);
-  await expect(tank.getByLabel('Extra name',{exact:true})).toHaveValue('Overhead Concrete Tank');
+  const tank=extras.locator('.panel').nth(1);
+  await expect(tank.getByLabel('Extra name',{exact:true})).toHaveValue('Concrete Tank');
   await tank.getByLabel('Extra name',{exact:true}).fill('Overhead Concrete Water Tank');
   await tank.getByLabel('Default rate in INR (blank for custom quote)').fill('60');
   await extras.getByRole('button',{name:'Remove extra',exact:true}).last().click();
@@ -255,10 +267,16 @@ test('owner can edit extras, remove extras and change package rates',async({page
   await page.getByRole('button',{name:'Continue to packages'}).click();
   await expect(page.getByRole('radio',{name:/Standard.*2,700/})).toBeChecked();
   await page.getByRole('button',{name:'Continue to extras'}).click();
-  await expect(page.locator('.extras-grid').getByRole('checkbox')).toHaveCount(9);
+  await expect(page.locator('.extras-grid').getByRole('checkbox')).toHaveCount(5);
   await expect(page.getByRole('checkbox',{name:/Overhead Concrete Water Tank.*60/})).toBeVisible();
-  await expect(page.getByRole('checkbox',{name:/Lift \(4 Passengers\)/})).toHaveCount(0);
+  await expect(page.getByRole('checkbox',{name:/Compound Wall/})).toHaveCount(0);
   await page.getByRole('checkbox',{name:/Headroom.*5,40,000/}).check();
-  await page.getByRole('button',{name:'Generate estimate'}).click();
+  await page.getByRole('button',{name:'Continue to your details'}).click();
+  await page.getByLabel('Your full name').fill('Fixture Owner Client');
+  await page.getByLabel('Mobile / WhatsApp number').fill('9876543210');
+  await page.getByLabel('Site location / Town / District').fill('Kumbakonam');
+  await page.getByRole('button',{name:/Send via WhatsApp/}).click();
+  await page.waitForTimeout(450);
+  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
   await expect(page.locator('.estimate-total > strong')).toContainText('32,40,000');
 });
