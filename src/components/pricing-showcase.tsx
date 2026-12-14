@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Building2, Calculator, CheckCircle2, ChevronDown, House, Package } from 'lucide-react';
+import { ArrowLeftRight, ArrowRight, Building2, Calculator, CheckCircle2, ChevronDown, House, Package } from 'lucide-react';
 import { inr, tierUpperFloorRatePaise, type Catalog } from '@/lib/estimate';
 import styles from './pricing-showcase.module.css';
 
@@ -35,6 +35,14 @@ export function PricingShowcase({ config }: { config: Catalog }) {
   const tiers = config.tiers.filter((t) => t.unit === 'area' && t.id !== 'luxury');
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [calcClicked, setCalcClicked] = useState(false);
+  const [mobileTier, setMobileTier] = useState<'standard' | 'premium'>('standard');
+  const [mobileCompare, setMobileCompare] = useState(false);
+
+  const standardTier = tiers.find((t) => t.id === 'standard');
+  const premiumTier = tiers.find((t) => t.id === 'premium');
+  const compareSpecs = config.specs.filter(
+    (s) => Boolean(standardTier?.specs[s.id]?.trim()) || Boolean(premiumTier?.specs[s.id]?.trim())
+  );
 
   return (
     <section className={styles.section} aria-labelledby="pricing-tiers-heading">
@@ -47,17 +55,90 @@ export function PricingShowcase({ config }: { config: Catalog }) {
               Compare our Standard and Premium planning tiers, then calculate a floor-by-floor estimate for your plot.
             </p>
           </div>
-          <Link
-            href="/cost-calculator"
-            className={`${styles.calcPill} ${calcClicked ? '' : styles.calcPillShake}`}
-            onClick={() => setCalcClicked(true)}
-          >
-            <Calculator size={16} aria-hidden="true" />
-            <span>Open cost calculator</span>
-          </Link>
+          <div className={styles.calcActions}>
+            <Link
+              href="/cost-calculator"
+              className={`${styles.calcPill} ${calcClicked ? '' : styles.calcPillShake}`}
+              onClick={() => setCalcClicked(true)}
+            >
+              <Calculator size={16} aria-hidden="true" />
+              <span>Open cost calculator</span>
+            </Link>
+            <button
+              type="button"
+              className={`${styles.mobileCompareBtn} ${mobileCompare ? styles.mobileCompareBtnActive : ''}`}
+              aria-pressed={mobileCompare}
+              onClick={() => setMobileCompare((prev) => !prev)}
+            >
+              <ArrowLeftRight size={15} aria-hidden="true" />
+              <span>{mobileCompare ? 'Back to cards' : 'Compare'}</span>
+            </button>
+          </div>
         </div>
 
-        <div className={styles.grid}>
+        <div className={styles.mobileTierTabs} role="tablist" aria-label="Choose package tier">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={!mobileCompare && mobileTier === 'standard'}
+            className={`${styles.mobileTierBtn} ${styles.mobileTierBtnStandard} ${!mobileCompare && mobileTier === 'standard' ? styles.mobileTierBtnActive : ''}`}
+            onClick={() => {
+              setMobileCompare(false);
+              setMobileTier('standard');
+            }}
+          >
+            Standard
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={!mobileCompare && mobileTier === 'premium'}
+            className={`${styles.mobileTierBtn} ${styles.mobileTierBtnPremium} ${!mobileCompare && mobileTier === 'premium' ? styles.mobileTierBtnActive : ''}`}
+            onClick={() => {
+              setMobileCompare(false);
+              setMobileTier('premium');
+            }}
+          >
+            Premium
+          </button>
+        </div>
+
+        {mobileCompare && standardTier && premiumTier && (
+          <div className={styles.mobileCompareView} aria-label="Standard vs Premium vendor and specification comparison">
+            <div className={styles.mobileCompareHeader}>
+              <div className={styles.mobileCompareColHead}>
+                <span className={styles.mobileCompareTierLabel}>Standard</span>
+                <strong className={styles.mobileCompareRate}>
+                  {standardTier.ratePaise !== null ? `${inr(standardTier.ratePaise)}/sq.ft` : 'Custom'}
+                </strong>
+              </div>
+              <div className={`${styles.mobileCompareColHead} ${styles.mobileCompareColPremium}`}>
+                <span className={styles.mobileCompareTierLabel}>Premium</span>
+                <strong className={styles.mobileCompareRate}>
+                  {premiumTier.ratePaise !== null ? `${inr(premiumTier.ratePaise)}/sq.ft` : 'Custom'}
+                </strong>
+              </div>
+            </div>
+            <div className={styles.mobileCompareRows}>
+              {compareSpecs.map((spec) => (
+                <div key={spec.id} className={styles.mobileCompareRow}>
+                  <div className={styles.mobileCompareSpecName}>{spec.name}</div>
+                  <div className={styles.mobileCompareCols}>
+                    <div className={styles.mobileCompareCell}>
+                      {standardTier.specs[spec.id]?.trim() || '—'}
+                    </div>
+                    <div className={`${styles.mobileCompareCell} ${styles.mobileCompareCellPremium}`}>
+                      {premiumTier.specs[spec.id]?.trim() || '—'}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div className={`${styles.mobileCarouselViewport} ${mobileCompare ? styles.mobileViewportHidden : ''}`}>
+          <div className={`${styles.grid} ${mobileTier === 'premium' ? styles.gridShowPremium : ''}`}>
           {tiers.map((tier, idx) => {
             const Icon = tierIcons.get(tier.id) ?? Package;
             const meta = tierMeta[tier.id];
@@ -155,13 +236,11 @@ export function PricingShowcase({ config }: { config: Catalog }) {
                     <span>Estimate with {tier.name}</span>
                     <ArrowRight size={16} aria-hidden="true" />
                   </Link>
-                  <Link href={`/contact?service=total-contract`} className={styles.secondaryBtn}>
-                    Request a detailed quote
-                  </Link>
                 </div>
               </article>
             );
           })}
+          </div>
         </div>
 
         <p className={styles.disclaimer}>{config.disclaimer}</p>

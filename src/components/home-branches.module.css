@@ -180,6 +180,36 @@
   backdrop-filter: blur(4px);
 }
 
+@media (max-width: 740px) {
+  .section {
+    padding-block: 24px 28px;
+  }
+  .header {
+    margin-bottom: 14px;
+    gap: 10px;
+  }
+  .header :global(.text-link) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: 1px solid #102a45;
+    background: #ffffff;
+    color: #102a45;
+    font-size: 0.84rem;
+    font-weight: 750;
+    text-decoration: none;
+  }
+  .card {
+    padding: 18px;
+    gap: 10px;
+  }
+  .mapCard {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .card,
   .locationBtn,

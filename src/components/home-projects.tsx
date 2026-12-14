@@ -5,6 +5,7 @@ import type { Entry } from '@/lib/content';
 import { publicImages } from '@/lib/media';
 import { mediaSrc } from '@/lib/paths';
 import { sampleProjectPhotos } from '@/lib/sample-project-photos';
+import { HomeProjectsGrid } from './home-projects-grid';
 import styles from './home-projects.module.css';
 
 const examples = [
@@ -30,7 +31,7 @@ export async function HomeProjects({projects}:{projects:Entry[]}) {
         <div className={styles.total}><strong>220+</strong><span>Projects</span></div>
       </header>
 
-      <div className={styles.grid}>
+      <HomeProjectsGrid count={projects.length || examples.length}>
         {projects.length?projects.map(({id,slug,published})=>{
           const cover = covers.get(published.images[0]);
           const fallback = sampleProjectPhotos[slug];
@@ -61,7 +62,7 @@ export async function HomeProjects({projects}:{projects:Entry[]}) {
             <Link className={styles.link} href={href}>{action} <ArrowUpRight size={17} aria-hidden="true"/></Link>
           </div>
         </article>)}
-      </div>
+      </HomeProjectsGrid>
       <Link className="text-link" href="/projects">View all projects <ArrowUpRight size={17} aria-hidden="true"/></Link>
     </div>
   </section>;

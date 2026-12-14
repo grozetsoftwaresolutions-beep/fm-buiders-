@@ -74,7 +74,7 @@
 .areas { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
 .areas div { display: flex; flex-wrap: wrap; gap: 0 5px; padding: 4px 8px; border-radius: 4px; background: var(--canvas); font-size: .86rem; }
 .areas dt { color: var(--muted); }
-.areas dd { margin: 0; font-weight: 750; }
+.areas dd { margin: 0; font-weight: 750; color: var(--navy); }
 
 .link {
   display: flex;
@@ -89,5 +89,66 @@
   text-decoration: none;
 }
 .link:is(:hover,:focus-visible) { color: var(--brand-red-dark); text-decoration: underline; }
+.mobileControls { display: none; }
+
 @media (max-width: 880px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
+@media (max-width: 740px) {
+  .section:global(.section) { padding-block: 20px 24px; }
+  .header { gap: 8px 14px; }
+  .header p { margin-top: 4px; font-size: 0.86rem; }
+  .total { padding: 4px 0 4px 10px; }
+  .total strong { font-size: 1.35rem; }
+  .grid {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    gap: 14px;
+    margin: 12px 0 6px;
+    padding: 4px 12px 6px;
+    scrollbar-width: none;
+  }
+  .grid::-webkit-scrollbar { display: none; }
+  .card {
+    flex: 0 0 80%;
+    max-width: 290px;
+    scroll-snap-align: center;
+  }
+  .cover { aspect-ratio: 16 / 9; }
+  .body { padding: 12px; gap: 6px; }
+  .body h3 { font-size: 1rem; }
+  .areas div { font-size: 0.78rem; padding: 3px 7px; }
+  .link { padding: 7px 0 0; font-size: 0.88rem; }
+  .mobileControls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin: 6px 0 8px;
+  }
+  .slideBtn {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    background: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+  }
+  .slideBtn:disabled { opacity: 0.35; }
+  .slideDots { display: flex; align-items: center; gap: 7px; }
+  .slideDot {
+    width: 8px;
+    height: 8px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.35);
+    transition: width 0.25s ease, background-color 0.25s ease;
+  }
+  .slideDotActive {
+    width: 22px;
+    background: #ff8a7e;
+  }
+}

@@ -30,12 +30,33 @@ export async function homeownerStoryVideos():Promise<StoryVideo[]> {
   const coverImages=await publicImages(publishedVideos.flatMap(({published})=>published.images.slice(0,1)));
   const covers=new Set(coverImages.map(image=>image.id));
 
+  const directYouTubeShortHref = 'https://youtube.com/shorts/mFrjh4D3k-M?si=giR7JoE-OYtxWI4l';
+  const directYouTubeShortHref2 = 'https://youtube.com/shorts/rMDk0N7Yj58?si=nJIRIY_xBhorYro6';
+
   return [
     ...featuredStories.map(story=>{
       const id=story.platform.toLowerCase();
       const path='/videos/homeowner-stories/'+id;
       return {...story,id,poster:path+'.webp',source:path+'.mp4'};
     }),
+    {
+      id:'youtube-short-2',
+      platform:'YouTube' as const,
+      title:'FM Builders construction story',
+      href:directYouTubeShortHref,
+      poster:'/images/youtube-short-2.jpg',
+      embed:youtubeStoryEmbed(directYouTubeShortHref)+'&playsinline=1',
+      portrait:true,
+    },
+    {
+      id:'youtube-short-3',
+      platform:'YouTube' as const,
+      title:'FM Builders site update',
+      href:directYouTubeShortHref2,
+      poster:'/images/youtube-short-3.jpg',
+      embed:youtubeStoryEmbed(directYouTubeShortHref2)+'&playsinline=1',
+      portrait:true,
+    },
     ...publishedVideos.map(({id,published})=>{
       const cover=published.images[0];
       return {

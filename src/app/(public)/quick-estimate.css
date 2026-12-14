@@ -24,6 +24,9 @@
   .quick-estimate-layout { grid-template-columns:minmax(0,1fr); }
   .quick-estimate-photo { min-height:clamp(215px,53vw,360px); }
 }
+@media (max-width:740px) {
+  .quick-estimate { display:none; }
+}
 @media(max-width:480px) {
   .quick-estimate-form .form-grid { grid-template-columns:minmax(0,1fr); }
 }

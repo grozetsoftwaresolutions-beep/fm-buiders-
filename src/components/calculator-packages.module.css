@@ -4,12 +4,6 @@
   gap: 14px;
 }
 
-@media (max-width: 720px) {
-  .packageGrid {
-    grid-template-columns: 1fr;
-  }
-}
-
 .packageCard {
   position: relative;
   overflow: hidden;
@@ -187,5 +181,53 @@
   .packageCard:hover,
   .packageCard:hover .iconWrap {
     transform: none !important;
+  }
+}
+
+@media (max-width: 720px) {
+  .packageGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .packageCard {
+    padding: 12px 10px;
+    gap: 6px;
+    border-radius: 12px;
+  }
+
+  .packageCard input[type='radio'] {
+    top: 10px;
+    left: 10px;
+  }
+
+  .cardTop {
+    padding-left: 0;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .iconWrap {
+    margin-left: 22px;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+  }
+
+  .badge {
+    padding: 3px 8px;
+    font-size: 0.62rem;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+  }
+
+  .tierName {
+    font-size: 0.98rem;
+  }
+
+  .tierRate {
+    font-size: 0.76rem;
+    line-height: 1.35;
   }
 }

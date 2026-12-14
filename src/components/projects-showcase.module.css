@@ -379,3 +379,152 @@
     transform: none !important;
   }
 }
+
+.mobileCategories {
+  display: none;
+}
+
+@media (max-width: 740px) {
+  .grid {
+    display: none;
+  }
+
+  .mobileCategories {
+    display: grid;
+    gap: 28px;
+  }
+
+  .mobileGroupSection {
+    display: grid;
+    gap: 12px;
+  }
+
+  .mobileGroupHead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .mobileGroupTitleRow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .mobileGroupTitle {
+    margin: 0;
+    font-size: 1.2rem;
+    font-weight: 800;
+    color: #0b1b2b;
+  }
+
+  .mobileGroupCount {
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: #eef4f9;
+    border: 1px solid #d5e2ec;
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: #153b72;
+  }
+
+  .mobileFlipNav {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .mobileFlipBtn {
+    display: inline-grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1px solid #cddde9;
+    background: #ffffff;
+    color: #081624;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  }
+
+  .mobileFlipBtn:active {
+    background: #081624;
+    border-color: #081624;
+    color: #ffffff;
+  }
+
+  .mobileFlipCounter {
+    min-width: 36px;
+    text-align: center;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #364b5c;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .flipStage {
+    perspective: 1100px;
+  }
+
+  .flipCard {
+    transform-style: preserve-3d;
+    backface-visibility: hidden;
+    will-change: transform, opacity;
+  }
+
+  .flipCardNext {
+    animation: flipNextIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+    transform-origin: left center;
+  }
+
+  .flipCardPrev {
+    animation: flipPrevIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+    transform-origin: right center;
+  }
+
+  @keyframes flipNextIn {
+    from {
+      opacity: 0.35;
+      transform: perspective(1100px) rotateY(72deg) translateX(28px);
+    }
+    to {
+      opacity: 1;
+      transform: perspective(1100px) rotateY(0deg) translateX(0);
+    }
+  }
+
+  @keyframes flipPrevIn {
+    from {
+      opacity: 0.35;
+      transform: perspective(1100px) rotateY(-72deg) translateX(-28px);
+    }
+    to {
+      opacity: 1;
+      transform: perspective(1100px) rotateY(0deg) translateX(0);
+    }
+  }
+
+  .mobileFlipDots {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .mobileFlipDot {
+    width: 8px;
+    height: 8px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: #c8d7e4;
+    cursor: pointer;
+    transition: width 0.25s ease, background-color 0.25s ease;
+  }
+
+  .mobileFlipDotActive {
+    width: 24px;
+    background: #a52721;
+  }
+}

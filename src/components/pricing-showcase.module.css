@@ -577,10 +577,19 @@
   color: #ff9c92;
 }
 
+.specToggle {
+  margin-top: auto;
+}
+
 .actions {
   margin-top: auto;
   display: grid;
   gap: 10px;
+}
+
+.specToggle + .actions,
+.specList + .actions {
+  margin-top: 0;
 }
 
 .primaryBtn {
@@ -675,5 +684,391 @@
   .primaryBtn:hover,
   .calcPill:hover {
     transform: none !important;
+  }
+}
+
+.calcActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mobileTierTabs {
+  display: none;
+}
+
+.mobileCompareBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: 1px solid #081624;
+  background: #ffffff;
+  color: #081624;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.mobileCompareBtn:hover {
+  background: #f0f6fa;
+  transform: translateY(-1px);
+}
+
+.mobileCompareBtnActive {
+  background: #a52721;
+  border-color: #a52721;
+  color: #ffffff;
+}
+
+.mobileCompareBtnActive:hover {
+  background: #801d19;
+  border-color: #801d19;
+}
+
+.mobileCompareView {
+  display: block;
+  max-width: 880px;
+  margin-inline: auto;
+  border-radius: 18px;
+  border: 1px solid #d7e4ee;
+  background: #ffffff;
+  overflow: hidden;
+  box-shadow: 0 8px 24px rgba(11, 27, 43, 0.08);
+  animation: cardRise 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mobileCompareHeader {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.mobileCompareColHead {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 16px 20px;
+  background: #081624;
+  color: #ffffff;
+}
+
+.mobileCompareColPremium {
+  background: linear-gradient(135deg, #f9efc8 0%, #edd382 100%);
+  color: #2f2102;
+}
+
+.mobileCompareTierLabel {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.mobileCompareRate {
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.mobileCompareRows {
+  display: grid;
+}
+
+.mobileCompareRow {
+  border-top: 1px solid #e4edf4;
+  padding: 12px 18px;
+}
+
+.mobileCompareSpecName {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #a52721;
+  margin-bottom: 6px;
+}
+
+.mobileCompareCols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.mobileCompareCell {
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: #16283a;
+  background: #f4f8fb;
+  padding: 9px 12px;
+  border-radius: 10px;
+}
+
+.mobileCompareCellPremium {
+  background: #fdf9ec;
+  color: #3d2b02;
+}
+
+.mobileCarouselViewport {
+  display: contents;
+}
+
+.mobileViewportHidden {
+  display: none;
+}
+
+@media (max-width: 740px) {
+  .section {
+    padding-block: 24px 36px;
+  }
+
+  .introRow {
+    margin-bottom: 14px;
+    gap: 12px;
+  }
+
+  .calcActions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+  }
+
+  .calcPill {
+    flex: 1;
+    justify-content: center;
+    padding: 10px 12px;
+    font-size: 0.85rem;
+  }
+
+  .mobileCompareBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 14px;
+    border-radius: 999px;
+    border: 1px solid #081624;
+    background: #ffffff;
+    color: #081624;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  }
+
+  .mobileCompareBtnActive {
+    background: #a52721;
+    border-color: #a52721;
+    color: #ffffff;
+  }
+
+  .mobileTierTabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .mobileTierBtn {
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid #c9dae6;
+    background: #ffffff;
+    color: #0b1b2b;
+    font-size: 0.92rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  }
+
+  .mobileTierBtnStandard.mobileTierBtnActive {
+    background: #081624;
+    border-color: #081624;
+    color: #ffffff;
+    box-shadow: 0 6px 16px rgba(8, 22, 36, 0.2);
+  }
+
+  .mobileTierBtnPremium.mobileTierBtnActive {
+    background: linear-gradient(135deg, #c6961d, #9f7510);
+    border-color: #9f7510;
+    color: #ffffff;
+    box-shadow: 0 6px 16px rgba(159, 117, 16, 0.24);
+  }
+
+  .mobileCarouselViewport {
+    display: block;
+    width: 100%;
+    overflow: hidden;
+  }
+
+  .mobileViewportHidden {
+    display: none;
+  }
+
+  .grid {
+    display: flex;
+    flex-direction: row;
+    width: 200%;
+    max-width: none;
+    gap: 0;
+    align-items: flex-start;
+    transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+  }
+
+  .gridShowPremium {
+    transform: translateX(-50%);
+  }
+
+  .grid .card {
+    flex: 0 0 50%;
+    width: 50%;
+    box-sizing: border-box;
+    padding: 18px 16px 16px;
+  }
+
+  .cardTop {
+    margin-bottom: 10px;
+  }
+
+  .iconWrap {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+  }
+
+  .tierName {
+    font-size: 1.28rem;
+    margin-bottom: 4px;
+  }
+
+  .rateRow {
+    margin: 6px 0 10px;
+    padding-bottom: 10px;
+    gap: 4px;
+  }
+
+  .rateValue {
+    font-size: 1.65rem;
+  }
+
+  .upperRate {
+    font-size: 0.84rem;
+  }
+
+  .upperRate strong {
+    font-size: 0.94rem;
+  }
+
+  .description {
+    margin: 0 0 12px;
+    font-size: 0.88rem;
+    line-height: 1.45;
+  }
+
+  .features {
+    margin: 0 0 14px;
+    gap: 7px;
+    font-size: 0.86rem;
+  }
+
+  .specToggle {
+    margin: 0 0 10px;
+    padding: 8px 10px;
+    font-size: 0.82rem;
+  }
+
+  .primaryBtn {
+    padding: 11px 14px;
+    font-size: 0.9rem;
+  }
+
+  .secondaryBtn {
+    display: none;
+  }
+
+  .mobileCompareView {
+    display: block;
+    border-radius: 16px;
+    border: 1px solid #d7e4ee;
+    background: #ffffff;
+    overflow: hidden;
+    box-shadow: 0 8px 22px rgba(11, 27, 43, 0.08);
+    animation: cardRise 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .mobileCompareHeader {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .mobileCompareColHead {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 12px;
+    background: #081624;
+    color: #ffffff;
+  }
+
+  .mobileCompareColPremium {
+    background: linear-gradient(135deg, #f9efc8 0%, #edd382 100%);
+    color: #2f2102;
+  }
+
+  .mobileCompareTierLabel {
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    opacity: 0.85;
+  }
+
+  .mobileCompareRate {
+    font-size: 0.96rem;
+    font-weight: 800;
+  }
+
+  .mobileCompareRows {
+    display: grid;
+  }
+
+  .mobileCompareRow {
+    border-top: 1px solid #e4edf4;
+    padding: 8px 10px;
+  }
+
+  .mobileCompareSpecName {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #a52721;
+    margin-bottom: 4px;
+  }
+
+  .mobileCompareCols {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .mobileCompareCell {
+    font-size: 0.78rem;
+    line-height: 1.35;
+    color: #16283a;
+    background: #f4f8fb;
+    padding: 6px 8px;
+    border-radius: 8px;
+  }
+
+  .mobileCompareCellPremium {
+    background: #fdf9ec;
+    color: #3d2b02;
   }
 }

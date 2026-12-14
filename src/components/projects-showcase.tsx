@@ -4,12 +4,182 @@ import type { Entry } from '@/lib/content';
 import { publicImages } from '@/lib/media';
 import { mediaSrc } from '@/lib/paths';
 import { sampleProjectPhotos } from '@/lib/sample-project-photos';
+import {
+  ProjectsMobileFlip,
+  type MobileProjectGroup,
+  type MobileProjectItem,
+} from './projects-mobile-flip';
 import styles from './projects-showcase.module.css';
 
 const statusLabels: Record<string, string> = {
   COMPLETED: 'Completed',
   ONGOING: 'Ongoing',
   PLANNED: 'Planned',
+};
+
+const MOBILE_SAMPLE_PROJECTS: Record<'COMPLETED' | 'ONGOING' | 'PLANNED', MobileProjectItem[]> = {
+  COMPLETED: [
+    {
+      id: 'sample-completed-1',
+      title: 'Srinivasapuram Duplex Residence',
+      summary: 'Turnkey 3BHK duplex home with double-height living area, teakwood main door and shaded sit-out.',
+      status: 'COMPLETED',
+      statusLabel: 'Completed',
+      locality: 'Kumbakonam',
+      type: 'Duplex Residence',
+      plot: '1,800 sq.ft',
+      built: '2,650 sq.ft',
+      coverSrc: '/images/hero-villa-4.webp',
+      coverAlt: 'Completed duplex residence in Kumbakonam',
+    },
+    {
+      id: 'sample-completed-2',
+      title: 'Medical College Road Villa',
+      summary: 'Two-storey modern family villa with ventilated central courtyard and rainwater harvesting sump.',
+      status: 'COMPLETED',
+      statusLabel: 'Completed',
+      locality: 'Thanjavur',
+      type: 'Custom Villa',
+      plot: '2,400 sq.ft',
+      built: '3,100 sq.ft',
+      coverSrc: '/images/hero-villa-5.webp',
+      coverAlt: 'Completed two-storey family villa in Thanjavur',
+    },
+    {
+      id: 'sample-completed-3',
+      title: 'Papanasam Sloped-Roof Home',
+      summary: 'Tropical sloped-roof residence with covered two-car parking, weather-shield exterior paint and garden lawn.',
+      status: 'COMPLETED',
+      statusLabel: 'Completed',
+      locality: 'Papanasam',
+      type: 'Independent Home',
+      plot: '2,100 sq.ft',
+      built: '2,250 sq.ft',
+      coverSrc: '/images/hero-villa-6.webp',
+      coverAlt: 'Completed sloped-roof home in Papanasam',
+    },
+    {
+      id: 'sample-completed-4',
+      title: 'Swamimalai Courtyard House',
+      summary: 'Traditional-modern residence with Athangudi-inspired verandah tiles and cross-ventilated bedrooms.',
+      status: 'COMPLETED',
+      statusLabel: 'Completed',
+      locality: 'Swamimalai',
+      type: 'Courtyard Home',
+      plot: '1,650 sq.ft',
+      built: '1,950 sq.ft',
+      coverSrc: '/images/construction/finished-house.webp',
+      coverAlt: 'Completed courtyard house in Swamimalai',
+    },
+  ],
+  ONGOING: [
+    {
+      id: 'sample-ongoing-1',
+      title: 'Darasuram G+1 Family Home',
+      summary: 'First-floor slab curing and brick masonry underway with in-house QA/QC structural supervision.',
+      status: 'ONGOING',
+      statusLabel: 'Ongoing',
+      locality: 'Darasuram',
+      type: 'G+1 Residence',
+      plot: '1,500 sq.ft',
+      built: '2,150 sq.ft',
+      coverSrc: '/images/construction/site-structure.webp',
+      coverAlt: 'Ongoing RCC structure in Darasuram',
+    },
+    {
+      id: 'sample-ongoing-2',
+      title: 'Mayiladuthurai Corner Villa',
+      summary: 'Brickwork and concealed electrical/plumbing conduit stage progressing on schedule.',
+      status: 'ONGOING',
+      statusLabel: 'Ongoing',
+      locality: 'Mayiladuthurai',
+      type: 'Corner Villa',
+      plot: '2,000 sq.ft',
+      built: '2,700 sq.ft',
+      coverSrc: '/images/construction/brickwork.webp',
+      coverAlt: 'Ongoing brickwork stage in Mayiladuthurai',
+    },
+    {
+      id: 'sample-ongoing-3',
+      title: 'Mannargudi Premium Residence',
+      summary: 'Interior wall putty, vitrified tile laying and teak joinery installation in progress.',
+      status: 'ONGOING',
+      statusLabel: 'Ongoing',
+      locality: 'Mannargudi',
+      type: 'Premium Home',
+      plot: '1,800 sq.ft',
+      built: '2,400 sq.ft',
+      coverSrc: '/images/construction/finishes.webp',
+      coverAlt: 'Ongoing interior finishing in Mannargudi',
+    },
+    {
+      id: 'sample-ongoing-4',
+      title: 'Aduthurai Courtyard Build',
+      summary: 'Central courtyard framing and roof waterproofing inspection completed by site engineers.',
+      status: 'ONGOING',
+      statusLabel: 'Ongoing',
+      locality: 'Aduthurai',
+      type: 'Courtyard Villa',
+      plot: '2,200 sq.ft',
+      built: '2,550 sq.ft',
+      coverSrc: '/images/construction/courtyard.webp',
+      coverAlt: 'Ongoing courtyard residence in Aduthurai',
+    },
+  ],
+  PLANNED: [
+    {
+      id: 'sample-planned-1',
+      title: 'Natchiyarkoil 3BHK Elevation',
+      summary: '3D elevation and structural working drawings finalized; soil testing and layout marking scheduled.',
+      status: 'PLANNED',
+      statusLabel: 'Planned',
+      locality: 'Natchiyarkoil',
+      type: 'Modern 3BHK',
+      plot: '1,500 sq.ft',
+      built: '1,900 sq.ft',
+      coverSrc: '/images/services/elevation-design.webp',
+      coverAlt: 'Planned 3BHK elevation in Natchiyarkoil',
+    },
+    {
+      id: 'sample-planned-2',
+      title: 'Thiruvidaimarudur Eco Villa',
+      summary: 'Solar-ready roof, rainwater recharge pit and passive cooling plan approved for municipal permit.',
+      status: 'PLANNED',
+      statusLabel: 'Planned',
+      locality: 'Thiruvidaimarudur',
+      type: 'Eco Residence',
+      plot: '2,400 sq.ft',
+      built: '2,800 sq.ft',
+      coverSrc: '/images/services/sustainable-construction.webp',
+      coverAlt: 'Planned eco villa in Thiruvidaimarudur',
+    },
+    {
+      id: 'sample-planned-3',
+      title: 'Kumbakonam Bypass Commercial',
+      summary: 'Ground + 2 retail and office complex in structural design and approval documentation stage.',
+      status: 'PLANNED',
+      statusLabel: 'Planned',
+      locality: 'Kumbakonam',
+      type: 'Commercial Build',
+      plot: '3,000 sq.ft',
+      built: '5,400 sq.ft',
+      coverSrc: '/images/services/commercial-construction.webp',
+      coverAlt: 'Planned commercial complex in Kumbakonam',
+    },
+    {
+      id: 'sample-planned-4',
+      title: 'Thanjavur New Housing Plot',
+      summary: 'Architectural floor plan and BOQ estimate prepared for a compact two-storey family residence.',
+      status: 'PLANNED',
+      statusLabel: 'Planned',
+      locality: 'Thanjavur',
+      type: 'G+1 Residence',
+      plot: '1,200 sq.ft',
+      built: '1,850 sq.ft',
+      coverSrc: '/images/planning.webp',
+      coverAlt: 'Planned G+1 residence in Thanjavur',
+    },
+  ],
 };
 
 const statusOptions = [
@@ -41,6 +211,56 @@ export async function ProjectsShowcase({
     const qs = params.toString();
     return qs ? `/projects?${qs}` : '/projects';
   };
+
+  const toMobileItem = (item: Entry): MobileProjectItem => {
+    const asset = images.get(item.published.images[0]);
+    const fallback = sampleProjectPhotos[item.slug];
+    const itemStatus = (['COMPLETED', 'ONGOING', 'PLANNED'].includes(item.published.status)
+      ? item.published.status
+      : 'ONGOING') as 'COMPLETED' | 'ONGOING' | 'PLANNED';
+    return {
+      id: item.id,
+      slug: item.slug,
+      title: item.published.title,
+      summary: item.published.summary,
+      status: itemStatus,
+      statusLabel: statusLabels[itemStatus] ?? itemStatus,
+      locality: item.published.locality,
+      type: item.published.type,
+      plot: item.published.plot,
+      built: item.published.built,
+      coverSrc: asset ? mediaSrc(asset.id, 768) : fallback?.src,
+      coverAlt: asset ? asset.alt : (fallback?.alt ?? item.published.title),
+    };
+  };
+
+  const mobileStatuses: Array<'COMPLETED' | 'ONGOING' | 'PLANNED'> =
+    status === 'COMPLETED' || status === 'ONGOING' || status === 'PLANNED'
+      ? [status]
+      : ['COMPLETED', 'ONGOING', 'PLANNED'];
+
+  const typeNeedle = type.trim().toLowerCase();
+  const mobileGroups: MobileProjectGroup[] = mobileStatuses
+    .map((cat) => {
+      const realItems = items.filter((item) => item.published.status === cat).map(toMobileItem);
+      const combined = [...realItems, ...MOBILE_SAMPLE_PROJECTS[cat]].slice(0, 4);
+      const filtered = typeNeedle
+        ? combined.filter(
+            (p) =>
+              p.type?.toLowerCase().includes(typeNeedle) ||
+              p.title.toLowerCase().includes(typeNeedle) ||
+              p.summary.toLowerCase().includes(typeNeedle),
+          )
+        : combined;
+      return {
+        status: cat,
+        label: statusLabels[cat],
+        projects: filtered,
+      };
+    })
+    .filter((group) => group.projects.length > 0);
+
+  const desktopProjects = mobileGroups.flatMap((group) => group.projects);
 
   return (
     <>
@@ -83,7 +303,7 @@ export async function ProjectsShowcase({
             <div>
               <p className={styles.eyebrow}>Delta District Portfolio</p>
               <h2 id="projects-showcase-heading" className={styles.sectionTitle}>
-                {items.length ? 'Featured residential & contract builds' : 'No matching projects found'}
+                {desktopProjects.length ? 'Featured residential & contract builds' : 'No matching projects found'}
               </h2>
             </div>
             <div className={styles.statsRow}>
@@ -92,19 +312,18 @@ export async function ProjectsShowcase({
             </div>
           </div>
 
-          {items.length > 0 && (
+          <ProjectsMobileFlip groups={mobileGroups} />
+
+          {desktopProjects.length > 0 && (
             <div className={styles.grid}>
-              {items.map((item, idx) => {
-                const asset = images.get(item.published.images[0]);
-                const fallback = sampleProjectPhotos[item.slug];
-                const coverSrc = asset ? mediaSrc(asset.id, 768) : fallback?.src;
-                const coverAlt = asset ? asset.alt : (fallback?.alt ?? item.published.title);
+              {desktopProjects.map((item, idx) => {
                 const statusClass =
-                  item.published.status === 'COMPLETED'
+                  item.status === 'COMPLETED'
                     ? styles.statusCompleted
-                    : item.published.status === 'PLANNED'
+                    : item.status === 'PLANNED'
                       ? styles.statusPlanned
                       : styles.statusOngoing;
+                const href = item.slug ? `/projects/${item.slug}` : `/contact?project=${encodeURIComponent(item.title)}`;
 
                 return (
                   <article
@@ -112,12 +331,12 @@ export async function ProjectsShowcase({
                     className={styles.card}
                     style={{ animationDelay: `${Math.min(idx * 65, 320)}ms` }}
                   >
-                    <Link href={`/projects/${item.slug}`} className={styles.mediaLink} aria-label={item.published.title}>
-                      {coverSrc ? (
+                    <Link href={href} className={styles.mediaLink} aria-label={item.title}>
+                      {item.coverSrc ? (
                         /* eslint-disable-next-line @next/next/no-img-element */
                         <img
-                          src={coverSrc}
-                          alt={coverAlt}
+                          src={item.coverSrc}
+                          alt={item.coverAlt}
                           className={styles.coverImg}
                           width={960}
                           height={600}
@@ -132,42 +351,42 @@ export async function ProjectsShowcase({
                       <div className={styles.mediaScrim} />
                       <div className={styles.mediaBadges}>
                         <span className={`${styles.statusBadge} ${statusClass}`}>
-                          {statusLabels[item.published.status] ?? item.published.status}
+                          {item.statusLabel}
                         </span>
-                        {item.published.locality && (
+                        {item.locality && (
                           <span className={styles.localityBadge}>
                             <MapPin size={13} aria-hidden="true" />
-                            <span>{item.published.locality}</span>
+                            <span>{item.locality}</span>
                           </span>
                         )}
                       </div>
                     </Link>
 
                     <div className={styles.body}>
-                      {item.published.type && <span className={styles.typeLabel}>{item.published.type}</span>}
+                      {item.type && <span className={styles.typeLabel}>{item.type}</span>}
                       <h3 className={styles.title}>
-                        <Link href={`/projects/${item.slug}`}>{item.published.title}</Link>
+                        <Link href={href}>{item.title}</Link>
                       </h3>
-                      <p className={styles.summary}>{item.published.summary}</p>
+                      <p className={styles.summary}>{item.summary}</p>
 
-                      {(item.published.plot || item.published.built) && (
+                      {(item.plot || item.built) && (
                         <div className={styles.specs}>
-                          {item.published.plot && (
+                          {item.plot && (
                             <span className={styles.specChip}>
-                              Plot: <strong>{item.published.plot}</strong>
+                              Plot: <strong>{item.plot}</strong>
                             </span>
                           )}
-                          {item.published.built && (
+                          {item.built && (
                             <span className={styles.specChip}>
-                              Built-up: <strong>{item.published.built}</strong>
+                              Built-up: <strong>{item.built}</strong>
                             </span>
                           )}
                         </div>
                       )}
 
                       <div className={styles.footer}>
-                        <Link href={`/projects/${item.slug}`} className={styles.viewLink}>
-                          <span>View project &amp; 4 photos</span>
+                        <Link href={href} className={styles.viewLink}>
+                          <span>{item.slug ? 'View project & 4 photos' : 'Enquire about this project'}</span>
                           <ArrowUpRight size={16} aria-hidden="true" />
                         </Link>
                       </div>

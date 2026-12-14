@@ -9,7 +9,7 @@ export function HeroCalculateButton() {
 
   return (
     <Link
-      className={clicked ? 'button' : 'button header-estimate-shake'}
+      className={clicked ? 'button' : 'button hero-calc-shine'}
       href="/cost-calculator"
       onClick={() => setClicked(true)}
     >

@@ -52,6 +52,7 @@ const ENQUIRY_TYPES = [
   'Renovation & Repairs',
   'Commercial Construction',
   'Cost Estimate / Consultation',
+  'General Enquiry',
 ] as const;
 
 const WHATSAPP_NUMBER = '919791466531';
@@ -89,7 +90,10 @@ export function ContactWhatsappWizard({
     window.addEventListener('touchstart', cancel, { passive: true, once: true });
     const timer = window.setTimeout(() => {
       if (cancelled) return;
-      const target = (el.closest('.contact-grid') as HTMLElement | null) ?? el;
+      const isMobile = window.innerWidth <= 880;
+      const target = isMobile
+        ? ((el.closest('.panel') as HTMLElement | null) ?? el)
+        : ((el.closest('.contact-grid') as HTMLElement | null) ?? el);
       const targetY = Math.max(0, target.getBoundingClientRect().top + window.scrollY - 122);
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         window.scrollTo(0, targetY);

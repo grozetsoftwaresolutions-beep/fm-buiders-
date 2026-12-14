@@ -129,6 +129,15 @@
 }
 
 @media (max-width: 760px) {
-  .grid { grid-template-columns: 1fr; gap: 12px; }
-  .card { gap: 14px; }
+  .section:global(.section) { padding-block: 20px 24px; }
+  .grid { grid-template-columns: 1fr; gap: 10px; margin-top: 14px; }
+  .card { gap: 8px; padding: 10px 12px; }
+  .logo { flex: 0 0 40px; height: 40px; border-radius: 10px; }
+  .logo img { width: 30px; height: 24px; }
+  .identity h3 { font-size: .95rem; margin: 0; }
+  .identity p { font-size: .78rem; margin-top: 2px; }
+  .stats { padding-top: 6px; gap: 6px; }
+  .stats strong { font-size: 1.08rem; }
+  .stats span { font-size: .7rem; }
+  .link { min-height: 36px; padding: 6px 10px; font-size: .82rem; }
 }

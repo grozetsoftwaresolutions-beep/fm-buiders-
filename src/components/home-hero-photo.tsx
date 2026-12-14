@@ -7,14 +7,13 @@ import styles from './home-hero-photo.module.css';
 
 export const desktopHero = '/images/home-panorama-hero.webp';
 const desktopVariants = '/images/home-panorama-hero-1280.webp 1280w, ' + desktopHero + ' 1920w';
-const mobileAvif = '/images/home-portrait-hero-640.avif 640w, /images/home-portrait-hero.avif 1024w';
-const mobileVariants = '/images/home-portrait-hero-640.webp 640w, /images/home-portrait-hero.webp 1024w';
+const mobileHeroFirst = '/images/hero-mobile-1.jpg';
 
 const extraSlides = [
-  { src: '/images/hero-villa-4.webp', alt: 'Contemporary two-storey tropical residence with landscaped courtyard' },
-  { src: '/images/hero-villa-5.webp', alt: 'Warmly lit tropical home surrounded by coconut palms at twilight' },
-  { src: '/images/hero-villa-6.webp', alt: 'Modern tropical home with sloped roof and covered carport' },
-  { src: '/images/hero-villa-7.webp', alt: 'Modern white stone two-storey villa illuminated at twilight' },
+  { src: '/images/hero-villa-4.webp', mobileSrc: '/images/hero-mobile-2.jpg', alt: 'Contemporary two-storey tropical residence with landscaped courtyard' },
+  { src: '/images/hero-villa-5.webp', mobileSrc: '/images/hero-mobile-3.jpg', alt: 'Warmly lit tropical home surrounded by coconut palms at twilight' },
+  { src: '/images/hero-villa-6.webp', mobileSrc: '/images/hero-mobile-4.jpg', alt: 'Modern tropical home with sloped roof and covered carport' },
+  { src: '/images/hero-villa-7.webp', mobileSrc: '/images/hero-mobile-1.jpg', alt: 'Modern white stone two-storey villa illuminated at twilight' },
 ];
 
 export function HomeHeroPhoto({ image }: { image?: PublicImage }) {
@@ -37,8 +36,7 @@ export function HomeHeroPhoto({ image }: { image?: PublicImage }) {
     <figure className="hero-photo">
       <div className={active === 0 ? `${styles.slide} ${styles.slideActive}` : styles.slide}>
         <picture>
-          <source media="(max-width: 740px)" type="image/avif" srcSet={mobileAvif} sizes="100vw" width={640} height={960} />
-          <source media="(max-width: 740px)" type="image/webp" srcSet={mobileVariants} sizes="100vw" width={640} height={960} />
+          <source media="(max-width: 740px)" srcSet={mobileHeroFirst} sizes="100vw" />
           <img
             src={firstSrc}
             srcSet={firstSrcSet}
@@ -59,16 +57,19 @@ export function HomeHeroPhoto({ image }: { image?: PublicImage }) {
             className={active === slideIndex ? `${styles.slide} ${styles.slideActive}` : styles.slide}
             aria-hidden={active !== slideIndex}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={slide.src}
-              sizes="100vw"
+            <picture>
+              <source media="(max-width: 740px)" srcSet={slide.mobileSrc} sizes="100vw" />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={slide.src}
+                sizes="100vw"
               alt={slide.alt}
               width={1920}
               height={800}
               loading="eager"
               decoding="async"
             />
+            </picture>
           </div>
         );
       })}

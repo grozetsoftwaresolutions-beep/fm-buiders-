@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
+import { ServicesMobileCarousel } from './services-mobile-carousel';
 import styles from './services-showcase.module.css';
 
 export interface ShowcaseService {
@@ -133,7 +134,7 @@ export function ServicesShowcase({ items }: { items: ShowcaseService[] }) {
                 <span className={styles.groupBadge}>{groupItems.length} services</span>
               </div>
 
-              <div className={styles.cardsGrid}>
+              <ServicesMobileCarousel count={groupItems.length} direction={groupIdx % 2 === 1 ? 'ltr' : 'rtl'}>
                 {groupItems.map((service) => {
                   globalIndex += 1;
                   const num = String(globalIndex).padStart(2, '0');
@@ -184,7 +185,7 @@ export function ServicesShowcase({ items }: { items: ShowcaseService[] }) {
                     </article>
                   );
                 })}
-              </div>
+              </ServicesMobileCarousel>
             </div>
           </section>
         );

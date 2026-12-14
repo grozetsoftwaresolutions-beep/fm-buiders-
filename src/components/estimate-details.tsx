@@ -41,9 +41,9 @@ type Tier=Catalog['tiers'][number];
 export function PackageDetails({tier,specs,duration,planning=false}:{tier:Tier;specs:Catalog['specs'];duration?:string;planning?:boolean}) {
   const rows=specs.filter(spec=>Boolean(tier.specs[spec.id]?.trim()));
   const groups=Array.from(new Set(rows.map(spec=>spec.group)));
-  const [group,setGroup]=useState(groups[0]);
+  const [group,setGroup]=useState<string|null>(()=>typeof window!=='undefined'&&window.innerWidth<=720?null:(groups[0]??null));
   const upperRate=tierUpperFloorRatePaise(tier);
-  return <section className="package-detail" aria-label={tier.name+' package details'}>
+  return <section className="package-detail" data-tier={tier.id} aria-label={tier.name+' package details'}>
     <div className="package-detail-rate">
       <House size={24} aria-hidden="true"/><h3>{tier.name}</h3><strong>{inr(tier.ratePaise!)} <small>per sq.ft{upperRate!==null?' (Ground)':''}</small></strong>
       {upperRate!==null&&<strong>{inr(upperRate)} <small>per sq.ft (1st–3rd floors)</small></strong>}
@@ -52,8 +52,8 @@ export function PackageDetails({tier,specs,duration,planning=false}:{tier:Tier;s
     <div className="package-detail-scope">
       {planning&&tier.description&&<p>{tier.description}</p>}
       {groups.length>0&&<>
-        <div className="package-groups" role="group" aria-label="Specification groups">{groups.map(name=><button type="button" key={name} aria-pressed={group===name} onClick={()=>setGroup(name)}>{name}</button>)}</div>
-        <dl className="package-specs">{rows.filter(row=>row.group===group).map(row=><div key={row.id}><dt><Grid2X2 aria-hidden="true" size={15}/>{row.name}</dt><dd>{tier.specs[row.id]}</dd></div>)}</dl>
+        <div className="package-groups" role="group" aria-label="Specification groups">{groups.map(name=><button type="button" key={name} aria-pressed={group===name} onClick={()=>setGroup(group===name?null:name)}>{name}</button>)}</div>
+        {group&&<dl className="package-specs">{rows.filter(row=>row.group===group).map(row=><div key={row.id}><dt><Grid2X2 aria-hidden="true" size={15}/>{row.name}</dt><dd>{tier.specs[row.id]}</dd></div>)}</dl>}
       </>}
       {tier.includes.length>0&&<><h4>Included work</h4><ul className="package-includes">{tier.includes.map((item,i)=><li key={i}><Check size={14} aria-hidden="true"/>{item}</li>)}</ul></>}
       {tier.excludes.length>0&&<><h4>Quoted separately</h4><p>{tier.excludes.join(' · ')}</p></>}

@@ -116,7 +116,6 @@ export default async function Home() {
     </div></section>
     <section className="section"><div className="wrap"><Blocks item={home}/><div className="section-title"><div><p className="eyebrow">Why FM Builders</p><h2>Engineering with your brief in mind.</h2></div><Link href="/about" className="text-link">Meet the team</Link></div>
       <ReasonCards showPhotos/>
-      <p className="reason-photo-note">Illustrative imagery. <a href="https://commons.wikimedia.org/wiki/File:Employee_Volunteer_CSR_PotholeRaja.jpg">Community photo by Bprathap79</a>, cropped, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
     </div></section>
     <HomeSocial
       instagramFollowers={c.instagramFollowers}
