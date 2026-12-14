@@ -159,14 +159,17 @@
   .groupSection {
     padding-block: 22px 26px;
   }
+
   .groupHead {
     margin-bottom: 12px;
     gap: 8px;
     align-items: center;
   }
+
   .groupTitle {
     font-size: 1.35rem;
   }
+
   .groupIntro {
     font-size: 0.84rem;
     line-height: 1.38;
@@ -176,10 +179,12 @@
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
+
   .groupBadge {
     padding: 3px 10px;
     font-size: 0.74rem;
   }
+
   .cardsGrid {
     display: flex;
     overflow-x: auto;
@@ -203,13 +208,16 @@
   .cardMedia {
     aspect-ratio: 16 / 9;
   }
+
   .cardBody {
     padding: 12px;
     gap: 6px;
   }
+
   .cardTitle {
     font-size: 1.02rem;
   }
+
   .cardSummary {
     font-size: 0.82rem;
     line-height: 1.38;
@@ -219,19 +227,23 @@
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
+
   .cardActions {
     padding-top: 8px;
     gap: 8px;
   }
+
   .exploreLink {
     font-size: 0.84rem;
     white-space: nowrap;
   }
+
   .quoteBtn {
     padding: 7px 12px;
     font-size: 0.8rem;
     white-space: nowrap;
   }
+
   .mobileControls {
     display: flex;
     align-items: center;
