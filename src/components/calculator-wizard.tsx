@@ -5,6 +5,7 @@ import Link from 'next/link';
 import {Building2,Calculator,Download,House,Layers3,Package,SlidersHorizontal,UserRound} from 'lucide-react';
 import {areaUnits,calculate,defaultGeometry,eligibleTiers,estimateReport,extraBaseRate,fixedExtraArea,inr,previewExtra,sqft,tierUpperFloorRatePaise,type Catalog,type EstimateInput,type Report} from '@/lib/estimate';
 import {CALC_TEXT,type CalcLang} from '@/lib/calculator-i18n';
+import {TAMIL_NADU_DISTRICTS} from './contact-whatsapp-wizard';
 import {LeadForm,post} from './forms';
 import {EstimateProgress,QuantityField} from './estimate-controls';
 import {AreaConversions,ExtraIcon,FloorDrawing,PackageDetails} from './estimate-details';
@@ -106,21 +107,19 @@ export function CalculatorWizard({config,version,effective,preset,enabled}:{conf
 
   useEffect(()=>{
     if(!pendingResult)return;
-    let armed=false;
-    const armTimer=window.setTimeout(()=>{armed=true;},400);
-    const unlock=()=>{
-      if(!armed)return;
-      setResult(pendingResult);
-      setPendingResult(null);
-      setQuote(false);
-      requestAnimationFrame(()=>heading.current?.focus());
+    let leftAt:number|null=null;
+    const onVis=()=>{
+      if(document.visibilityState==='hidden'){
+        leftAt=Date.now();
+      } else if(document.visibilityState==='visible'&&leftAt!==null&&Date.now()-leftAt>=1200){
+        setResult(pendingResult);
+        setPendingResult(null);
+        setQuote(false);
+        requestAnimationFrame(()=>heading.current?.focus());
+      }
     };
-    const onVis=()=>{if(document.visibilityState==='visible')unlock();};
-    window.addEventListener('focus',unlock);
     document.addEventListener('visibilitychange',onVis);
     return ()=>{
-      window.clearTimeout(armTimer);
-      window.removeEventListener('focus',unlock);
       document.removeEventListener('visibilitychange',onVis);
     };
   },[pendingResult]);
@@ -146,7 +145,7 @@ export function CalculatorWizard({config,version,effective,preset,enabled}:{conf
     if(step===1&&!activeTier)setTier(available[0]?.id??'');
     navigate(step+1);
   }
-  function buildWhatsAppUrl(report:Report) {
+  function openWhatsApp(report:Report) {
     const floorLines=report.floors.map((areaHundredths,i)=>
       `  • ${i===0?'Ground Floor':`Floor ${i}`}: ${sqft(areaHundredths)} sq.ft`
     );
@@ -174,7 +173,36 @@ export function CalculatorWizard({config,version,effective,preset,enabled}:{conf
       '*Estimated Cost*',
       `• Total: ${inr(report.totalPaise)}`,
     ];
-    return `https://wa.me/${OWNER_WHATSAPP}?text=${encodeURIComponent(lines.join('\n'))}`;
+    const encoded=encodeURIComponent(lines.join('\n'));
+    const webUrl=`https://wa.me/${OWNER_WHATSAPP}?text=${encoded}`;
+    if(/Android/i.test(navigator.userAgent)){
+      const intentUrl=`intent://send?phone=${OWNER_WHATSAPP}&text=${encoded}#Intent;scheme=whatsapp;package=com.whatsapp;S.browser_fallback_url=${encodeURIComponent(webUrl)};end`;
+      window.location.assign(intentUrl);
+      return;
+    }
+    window.open(webUrl,'_blank','noopener,noreferrer');
+  }
+  async function saveAdminEnquiry(report:Report,estimateToken?:string) {
+    if(!enabled)return true;
+    const measuredSqft=String(Math.round(Number(sqft(report.measuredArea).replace(/,/g,''))||enteredArea||0));
+    const summaryNote=`Planning estimate: ${report.tier}, ${sqft(report.measuredArea)} sq.ft, Total ${inr(report.totalPaise)}`;
+    const notes=[clientNotes.trim(),estimateToken?'':summaryNote].filter(Boolean).join(' · ');
+    const {response,data}=await post('/api/public/enquiry',{
+      key:crypto.randomUUID(),
+      type:estimateToken?'ESTIMATE':'GENERAL',
+      source:'calculator',
+      name:clientName.trim(),
+      phone:clientPhone.trim(),
+      locality:clientLocation.trim(),
+      area:measuredSqft==='0'?'':measuredSqft,
+      notes,
+      ...(estimateToken?{estimateToken}:{}),
+      consent:true,
+    });
+    if(response.ok||response.status===503)return true;
+    const firstFieldError=data.errors?Object.values(data.errors).flat()[0]:undefined;
+    setError(firstFieldError||data.error||'Please check your name, mobile number, and location.');
+    return false;
   }
   async function generate() {
     if(!config)return;
@@ -185,23 +213,26 @@ export function CalculatorWizard({config,version,effective,preset,enabled}:{conf
     }
     setError('');
     if(!version){
+      setBusy(true);
       try {
         const report=estimateReport(input,config);
-        const url=buildWhatsAppUrl(report);
+        const savedLead=await saveAdminEnquiry(report);
+        if(!savedLead)return;
         setPendingResult({report});
-        window.open(url,'_blank','noopener,noreferrer');
+        openWhatsApp(report);
       } catch (error) {
         setError(error instanceof Error?error.message:'Could not generate the estimate.');
-      }
+      } finally {setBusy(false);}
       return;
     }
     setBusy(true);setError('');setStale(false);
     try {
       const {response,data}=await post('/api/public/estimate',{version,input});
       if(!response.ok){setError(data.error||'Could not generate the estimate.');setStale(response.status===409);return;}
-      const url=buildWhatsAppUrl(data.report);
+      const savedLead=await saveAdminEnquiry(data.report,data.token);
+      if(!savedLead)return;
       setPendingResult(data);
-      window.open(url,'_blank','noopener,noreferrer');
+      openWhatsApp(data.report);
     } catch {setError('Could not generate the estimate. Please retry.');}
     finally {setBusy(false);}
   }
@@ -339,10 +370,14 @@ export function CalculatorWizard({config,version,effective,preset,enabled}:{conf
         {step===4&&<div className="form-stack">
           <div className="form-grid">
             <label>{t.fullName}<input type="text" required placeholder={t.fullNamePlaceholder} value={clientName} onChange={e=>setClientName(e.target.value)}/></label>
-            <label>{t.mobileNumber}<input type="tel" required inputMode="tel" placeholder={t.mobilePlaceholder} value={clientPhone} onChange={e=>setClientPhone(e.target.value)}/></label>
+            <label>{t.mobileNumber}<input type="tel" required inputMode="numeric" maxLength={10} placeholder={t.mobilePlaceholder} value={clientPhone} onChange={e=>setClientPhone(e.target.value.replace(/\D/g,'').slice(0,10))}/></label>
           </div>
-          <label>{t.siteLocation}<input type="text" required placeholder={t.siteLocationPlaceholder} value={clientLocation} onChange={e=>setClientLocation(e.target.value)}/></label>
+          <label>{t.siteLocation}<select required value={clientLocation} onChange={e=>setClientLocation(e.target.value)}>
+            <option value="">{t.siteLocationPlaceholder}</option>
+            {TAMIL_NADU_DISTRICTS.map(district=><option key={district} value={district}>{district}</option>)}
+          </select></label>
           <label>{t.additionalNotes}<textarea rows={3} placeholder={t.additionalNotesPlaceholder} value={clientNotes} onChange={e=>setClientNotes(e.target.value)}/></label>
+          <p className="muted">{t.consentNote}</p>
         </div>}
         </div>
         {error&&<p className="notice error" role="alert">{error} {stale&&<button type="button" className="text-button" onClick={()=>location.reload()}>Refresh rates</button>}</p>}

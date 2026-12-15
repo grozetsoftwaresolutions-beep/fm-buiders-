@@ -80,10 +80,18 @@ test('owner publishes rates, keeps the original estimate, and controls access',a
   await page.getByRole('button',{name:'Continue to your details'}).click();
   await page.getByLabel('Your full name').fill('Fixture Owner Client');
   await page.getByLabel('Mobile / WhatsApp number').fill('9876543210');
-  await page.getByLabel('Site location / Town / District').fill('Kumbakonam');
+  await page.getByLabel('Site location / Town / District').selectOption('Thanjavur');
   await page.getByRole('button',{name:/Send via WhatsApp/}).click();
-  await page.waitForTimeout(450);
-  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+  await expect(page.getByRole('button',{name:'Waiting for WhatsApp…'})).toBeVisible();
+  await page.evaluate(()=>{
+    Object.defineProperty(document,'visibilityState',{configurable:true,value:'hidden'});
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await page.waitForTimeout(1250);
+  await page.evaluate(()=>{
+    Object.defineProperty(document,'visibilityState',{configurable:true,value:'visible'});
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
   await expect(page.getByRole('heading',{name:'Your construction estimate'})).toBeVisible();
   await expect(page.locator('.estimate-total strong')).toHaveText('₹22,00,000');
   await page.evaluate(()=>window.scrollTo(0,0));
@@ -101,10 +109,18 @@ test('owner publishes rates, keeps the original estimate, and controls access',a
   await page.getByRole('button',{name:'Continue to your details'}).click();
   await page.getByLabel('Your full name').fill('Fixture Owner Client');
   await page.getByLabel('Mobile / WhatsApp number').fill('9876543210');
-  await page.getByLabel('Site location / Town / District').fill('Kumbakonam');
+  await page.getByLabel('Site location / Town / District').selectOption('Thanjavur');
   await page.getByRole('button',{name:/Send via WhatsApp/}).click();
-  await page.waitForTimeout(450);
-  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+  await expect(page.getByRole('button',{name:'Waiting for WhatsApp…'})).toBeVisible();
+  await page.evaluate(()=>{
+    Object.defineProperty(document,'visibilityState',{configurable:true,value:'hidden'});
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await page.waitForTimeout(1250);
+  await page.evaluate(()=>{
+    Object.defineProperty(document,'visibilityState',{configurable:true,value:'visible'});
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
   await expect(page.locator('.estimate-total strong')).toHaveText('₹23,00,000');
 
   await page.getByRole('button',{name:'Request a detailed quote'}).click();
@@ -274,9 +290,17 @@ test('owner can edit extras, remove extras and change package rates',async({page
   await page.getByRole('button',{name:'Continue to your details'}).click();
   await page.getByLabel('Your full name').fill('Fixture Owner Client');
   await page.getByLabel('Mobile / WhatsApp number').fill('9876543210');
-  await page.getByLabel('Site location / Town / District').fill('Kumbakonam');
+  await page.getByLabel('Site location / Town / District').selectOption('Thanjavur');
   await page.getByRole('button',{name:/Send via WhatsApp/}).click();
-  await page.waitForTimeout(450);
-  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+  await expect(page.getByRole('button',{name:'Waiting for WhatsApp…'})).toBeVisible();
+  await page.evaluate(()=>{
+    Object.defineProperty(document,'visibilityState',{configurable:true,value:'hidden'});
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await page.waitForTimeout(1250);
+  await page.evaluate(()=>{
+    Object.defineProperty(document,'visibilityState',{configurable:true,value:'visible'});
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
   await expect(page.locator('.estimate-total > strong')).toContainText('32,40,000');
 });

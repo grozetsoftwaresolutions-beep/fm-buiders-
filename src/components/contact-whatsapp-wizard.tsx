@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, ChevronDown, MessageCircle } from 'lucide-react';
 import styles from './contact-whatsapp-wizard.module.css';
 
-const TAMIL_NADU_DISTRICTS = [
+export const TAMIL_NADU_DISTRICTS = [
   'Ariyalur',
   'Chengalpattu',
   'Chennai',

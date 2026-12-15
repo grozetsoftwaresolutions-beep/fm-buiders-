@@ -121,6 +121,7 @@ export interface CalcText {
   editEstimate: string;
   print: string;
   printOrPdf: string;
+  consentNote: string;
 }
 
 export const CALC_TEXT: Record<CalcLang, CalcText> = {
@@ -188,7 +189,7 @@ export const CALC_TEXT: Record<CalcLang, CalcText> = {
     mobileNumber: 'Mobile / WhatsApp number',
     mobilePlaceholder: 'e.g. 9876543210',
     siteLocation: 'Site location / Town / District',
-    siteLocationPlaceholder: 'e.g. Kumbakonam, Thanjavur',
+    siteLocationPlaceholder: 'Select Tamil Nadu district',
     additionalNotes: 'Additional notes (optional)',
     additionalNotesPlaceholder: 'Any specific site details or timeline preferences',
     back: 'Back',
@@ -253,6 +254,7 @@ export const CALC_TEXT: Record<CalcLang, CalcText> = {
     editEstimate: 'Edit estimate',
     print: 'Print',
     printOrPdf: 'Print or save as PDF',
+    consentNote: 'Submitting saves your enquiry for our engineering team and opens WhatsApp to send your details to FM Builders.',
   },
   ta: {
     langLabel: 'மொழி',
@@ -318,7 +320,7 @@ export const CALC_TEXT: Record<CalcLang, CalcText> = {
     mobileNumber: 'மொபைல் / WhatsApp எண்',
     mobilePlaceholder: 'எ.கா. 9876543210',
     siteLocation: 'மனை இடம் / நகரம் / மாவட்டம்',
-    siteLocationPlaceholder: 'எ.கா. கும்பகோணம், தஞ்சாவூர்',
+    siteLocationPlaceholder: 'தமிழ்நாடு மாவட்டத்தைத் தேர்ந்தெடுக்கவும்',
     additionalNotes: 'கூடுதல் குறிப்புகள் (விருப்பத்தேர்வு)',
     additionalNotesPlaceholder: 'மனை அல்லது கால அளவு பற்றிய குறிப்புகள்',
     back: 'பின்செல்க',
@@ -383,5 +385,6 @@ export const CALC_TEXT: Record<CalcLang, CalcText> = {
     editEstimate: 'மதிப்பீட்டைத் திருத்துக',
     print: 'அச்சிடுக',
     printOrPdf: 'அச்சிடுக / PDF ஆகச் சேமிக்கவும்',
+    consentNote: 'சமர்ப்பிக்கும்போது உங்கள் விவரங்கள் FM Builders குழுவிற்குப் பதிவாகி WhatsApp திறக்கப்படும்.',
   },
 };

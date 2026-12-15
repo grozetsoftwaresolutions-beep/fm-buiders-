@@ -169,10 +169,18 @@ test('planning packages generate an estimate at mobile width before rates are pu
   await page.getByRole('button',{name:'Continue to your details'}).click();
   await page.getByLabel('Your full name').fill('Test Client');
   await page.getByLabel('Mobile / WhatsApp number').fill('9876543210');
-  await page.getByLabel('Site location / Town / District').fill('Kumbakonam');
+  await page.getByLabel('Site location / Town / District').selectOption('Thanjavur');
   await page.getByRole('button',{name:/Send via WhatsApp/}).click();
-  await page.waitForTimeout(450);
-  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+  await expect(page.getByRole('button',{name:'Waiting for WhatsApp…'})).toBeVisible();
+  await page.evaluate(()=>{
+    Object.defineProperty(document,'visibilityState',{configurable:true,value:'hidden'});
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await page.waitForTimeout(1250);
+  await page.evaluate(()=>{
+    Object.defineProperty(document,'visibilityState',{configurable:true,value:'visible'});
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
   await expect(page.getByRole('heading',{name:'Your construction estimate'})).toBeVisible();
   await expect(page.locator('.estimate-total > strong')).toContainText('48,55,000');
 
