@@ -74,7 +74,7 @@ export default async function Home() {
         </div>
       </div>
     </section>
-    <HomeownerStories videos={storyVideos}/>
+    <HomeownerStories videos={storyVideos} eyebrow={c.storiesEyebrow} heading={c.storiesHeading}/>
     <section className={`section ${aboutStyles.section}`} aria-labelledby="home-about-title">
       <div className="wrap">
         <p className="eyebrow">About us</p>
@@ -94,7 +94,7 @@ export default async function Home() {
       </div>
     </section>
     <HomeHandover/>
-    <HomeProjects projects={projects}/>
+    <HomeProjects projects={projects.filter((p) => p.published.showOnHome !== false)}/>
     <section className="section"><div className="wrap"><div className="section-title"><div><p className="eyebrow">Our services</p><h2>Build with the right scope.</h2><p>Get help with a single stage or coordinate your entire build with one team.</p></div><Link className="text-link" href="/services">Explore all services</Link></div><ServiceCards items={cards}/></div></section>
     <ConstructionPhotos story="home"/>
     <section className="section section-sky" aria-labelledby="home-process-title"><div className="wrap story-grid">

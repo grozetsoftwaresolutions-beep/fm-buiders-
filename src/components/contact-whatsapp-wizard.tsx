@@ -45,7 +45,7 @@ export const TAMIL_NADU_DISTRICTS = [
   'Virudhunagar',
 ] as const;
 
-const ENQUIRY_TYPES = [
+export const DEFAULT_ENQUIRY_TYPES = [
   'Total Contract (Turnkey Home)',
   'Architectural Planning & Design',
   'Labour Contract',
@@ -60,13 +60,25 @@ const WHATSAPP_NUMBER = '919791466531';
 export function ContactWhatsappWizard({
   initialEnquiry,
   projectTitle,
+  enquiryOptions,
+  districts,
+  whatsappNumber,
 }: {
   initialEnquiry?: string;
   projectTitle?: string;
+  enquiryOptions?: string[];
+  districts?: string[];
+  whatsappNumber?: string;
 }) {
+  const options = enquiryOptions?.length ? enquiryOptions : [...DEFAULT_ENQUIRY_TYPES];
+  const districtList = useMemo(
+    () => (districts?.length ? districts : [...TAMIL_NADU_DISTRICTS]),
+    [districts],
+  );
+  const targetWhatsapp = (whatsappNumber || WHATSAPP_NUMBER).replace(/\D/g, '') || WHATSAPP_NUMBER;
   const [step, setStep] = useState(0);
   const [direction, setDirection] = useState<'forward' | 'back'>('forward');
-  const [enquiryType, setEnquiryType] = useState(initialEnquiry || ENQUIRY_TYPES[0]);
+  const [enquiryType, setEnquiryType] = useState(initialEnquiry || options[0]);
   const [town, setTown] = useState('');
   const [districtQuery, setDistrictQuery] = useState('');
   const [district, setDistrict] = useState('');
@@ -123,9 +135,9 @@ export function ContactWhatsappWizard({
 
   const filteredDistricts = useMemo(() => {
     const q = districtQuery.trim().toLowerCase();
-    if (!q) return [...TAMIL_NADU_DISTRICTS];
-    return TAMIL_NADU_DISTRICTS.filter((d) => d.toLowerCase().includes(q));
-  }, [districtQuery]);
+    if (!q) return districtList;
+    return districtList.filter((d) => d.toLowerCase().includes(q));
+  }, [districtQuery, districtList]);
 
   const progress = ((step + 1) / 4) * 100;
 
@@ -176,7 +188,7 @@ export function ContactWhatsappWizard({
       ...(sqft.trim() ? [`Built-up Area: ${sqft.trim()} sq.ft`] : []),
       ...(projectTitle ? [`Reference Project: ${projectTitle}`] : []),
     ];
-    const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join('\n'))}`;
+    const url = `https://wa.me/${targetWhatsapp}?text=${encodeURIComponent(lines.join('\n'))}`;
     window.open(url, '_blank', 'noopener,noreferrer');
   }
 
@@ -214,10 +226,10 @@ export function ContactWhatsappWizard({
                 onChange={(e) => setEnquiryType(e.target.value)}
                 aria-label="Consultation type"
               >
-                {initialEnquiry && !ENQUIRY_TYPES.includes(initialEnquiry as (typeof ENQUIRY_TYPES)[number]) && (
+                {initialEnquiry && !options.includes(initialEnquiry) && (
                   <option value={initialEnquiry}>{initialEnquiry}</option>
                 )}
-                {ENQUIRY_TYPES.map((item) => (
+                {options.map((item) => (
                   <option key={item} value={item}>
                     {item}
                   </option>

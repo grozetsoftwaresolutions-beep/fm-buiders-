@@ -32,6 +32,7 @@ export const contentSchema = z.object({
   author:z.string().max(120).default(''), closing:dateOnly.or(z.literal('')).default(''),
   contexts:strings, link:url, seoTitle:z.string().max(90).default(''), seoDescription:z.string().max(180).default(''),
   policyVersion:z.string().max(40).default(''), compareImages:z.boolean().default(false),
+  showOnHome:z.boolean().default(true), platform:z.enum(['YouTube','Instagram','Facebook']).optional(),
 });
 export type Content = z.infer<typeof contentSchema>;
 const normalizedPhone = z.string().trim().max(30).refine(v=>!v || Boolean(phone(v)),'Enter a valid phone number.').transform(v=>phone(v)??'').default('');
@@ -40,6 +41,8 @@ export const companySchema = z.object({
   region:z.string().trim().min(2).max(140), phone:normalizedPhone, whatsapp:normalizedPhone,
   email:z.email().or(z.literal('')).default(''), address:z.string().max(320).default(''), map:url, hours:z.string().max(180).default(''),
   instagram:url,
+  facebook:url,
+  youtube:url,
   instagramFollowers:z.string().trim().max(30).default('1.5K'),
   facebookFollowers:z.string().trim().max(30).default('1.2K'),
   youtubeSubscribers:z.string().trim().max(30).default('1K'),
@@ -47,7 +50,12 @@ export const companySchema = z.object({
   founder:z.string().max(140).default(''), experience:z.string().max(160).default(''),
   mission:optional, vision:optional, quoteLabel:z.string().trim().min(3).max(40).default('Request a consultation'),
   areas:strings, memberships:strings,
+  consultationTypes:z.array(z.string().trim().min(1).max(120)).max(30).default([]),
+  calculatorDistricts:z.array(z.string().trim().min(1).max(120)).max(60).default([]),
+  bannerItems:z.array(z.string().trim().min(1).max(200)).max(20).default([]),
   commercial:z.boolean().default(false), jv:z.boolean().default(false), referral:z.boolean().default(false),
+  storiesEyebrow:z.string().trim().max(80).default('200+ house owners'),
+  storiesHeading:z.string().trim().max(160).default('House owner stories & construction insights'),
   approved:z.boolean().default(false),
 });
 export type Company = z.infer<typeof companySchema>;

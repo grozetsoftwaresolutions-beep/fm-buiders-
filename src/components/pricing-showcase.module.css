@@ -148,9 +148,9 @@
 }
 
 .card:hover {
-  transform: translateY(-8px);
+  transform: translateY(-10px) scale(1.018);
   border-color: #9ec0d9;
-  box-shadow: 0 24px 48px rgba(11, 27, 43, 0.14);
+  box-shadow: 0 26px 52px rgba(11, 27, 43, 0.16);
 }
 
 .featured {

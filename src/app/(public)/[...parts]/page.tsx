@@ -63,10 +63,10 @@ export async function generateMetadata({params}:Props):Promise<Metadata> {
 }
 
 async function Pricing({detail,query}:{detail?:string;query:Query}) {
-  const c=await company();
+  const [c,pageEntry]=await Promise.all([company(),entry('page','pricing')]);
   if(!detail) {
     const published=await activeRate('residential');
-    return <><PageLead className="pricing-page-lead" title={baseTitles.pricing} summary="Review available scopes and specifications before requesting a detailed quote."/>
+    return <><PageLead className="pricing-page-lead" title={pageEntry?.published.title||baseTitles.pricing} summary={pageEntry?.published.summary||'Review available scopes and specifications before requesting a detailed quote.'}/>
       <PricingShowcase config={published?.config??residentialPlanningRates}/>
       <Consultation/></>;
   }
@@ -86,17 +86,21 @@ async function DirectoryList({root,query}:{root:Directory;query:Query}) {
   const type=read(query,'type');
   const page=safePage(query);
   const size=9;
-  const [c,items,next]=await Promise.all([
+  const [c,items,next,pageEntry]=await Promise.all([
     company(),entries(def.kind,{q,category,status,type,page,size}),entries(def.kind,{q,category,status,type,page:page+1,size}),
+    root==='careers'||root==='projects'?entry('page',root):Promise.resolve(null),
   ]);
   const locationFallback=root==='service-areas'&&!items.length&&page===1;
   const filters=new URLSearchParams(Object.entries({q,category,status,type}).filter(([,value])=>value));
   const pageUrl=(n:number)=>'/'+root+'?'+new URLSearchParams({...Object.fromEntries(filters),page:String(n)});
-  if(root==='projects')return <><PageLead className="projects-page-lead" title={baseTitles[root]} summary={def.summary}/>
-    <ProjectsShowcase items={items} status={status} type={type} hasFilters={filters.size>0}/>
-    {(page>1||next.length>0)&&<section className="section"><div className="wrap"><nav className="actions" aria-label="Pagination">{page>1&&<Link href={pageUrl(page-1)}>Previous page</Link>}<span>Page {page}</span>{next.length>0&&<Link href={pageUrl(page+1)}>Next page</Link>}</nav></div></section>}
-    <ConstructionPhotos story={directoryStories[root]}/></>;
-  return <><PageLead className={root==='careers'?'careers-page-lead':undefined} title={baseTitles[root]} summary={def.summary}/><section className="section"><div className="wrap">
+  if(root==='projects'){
+    const hiddenTitles=(pageEntry?.published.blocks??[]).filter(b=>b.heading.startsWith('delproj::')).map(b=>b.heading.slice('delproj::'.length));
+    return <><PageLead className="projects-page-lead" title={baseTitles[root]} summary={def.summary}/>
+      <ProjectsShowcase items={items} status={status} type={type} hasFilters={filters.size>0} hiddenTitles={hiddenTitles}/>
+      {(page>1||next.length>0)&&<section className="section"><div className="wrap"><nav className="actions" aria-label="Pagination">{page>1&&<Link href={pageUrl(page-1)}>Previous page</Link>}<span>Page {page}</span>{next.length>0&&<Link href={pageUrl(page+1)}>Next page</Link>}</nav></div></section>}
+      <ConstructionPhotos story={directoryStories[root]}/></>;
+  }
+  return <><PageLead className={root==='careers'?'careers-page-lead':undefined} title={pageEntry?.published.title||baseTitles[root]} summary={pageEntry?.published.summary||def.summary}/><section className="section"><div className="wrap">
     {items.length?<EntryCards items={items} base={'/'+root}/>:locationFallback?<div className="panel"><h2>{c.locality}</h2><p>Contact FM Builders to discuss a site in the {c.region}.</p>{c.areas.length>0&&<ul>{c.areas.map(a=><li key={a}>{a}</li>)}</ul>}<Link className="text-link" href="/contact">{c.quoteLabel}</Link></div>:
       <Empty><h2>{page>1||filters.size?'No matching results':root==='careers'?'No open roles at the moment':'No articles published yet'}</h2>
       <p>{root==='careers'?'Check this page for future vacancies.':'Browse our services and planning options.'}</p><Link className="text-link" href="/services">Explore services</Link></Empty>}
@@ -187,7 +191,7 @@ async function About() {
         <div className="split about-values"><div><h2>Our mission</h2><p>{c.mission}</p></div><div><h2>Our vision</h2><p>{c.vision}</p></div></div>
       </div>
     </section>
-    <HomeownerStories videos={storyVideos}/>
+    <HomeownerStories videos={storyVideos} eyebrow={c.storiesEyebrow} heading={c.storiesHeading}/>
     <section className="section section-sky"><div className="wrap">
       <h2>What guides our work</h2><ReasonCards/>
     </div></section>
@@ -206,15 +210,50 @@ async function About() {
 }
 
 async function ServicePage({slug}:{slug?:string}) {
-  const [c,managed]=await Promise.all([company(),entries('service',{size:60})]);
-  const visible=services.map(s=>{
+  const [c,managed,pageEntry]=await Promise.all([company(),entries('service',{size:60}),entry('page','services')]);
+  const serviceCoverIds=managed.flatMap(m=>m.published.images.slice(0,1));
+  const serviceCoverAssets=await publicImages(serviceCoverIds);
+  const serviceCoverSet=new Set(serviceCoverAssets.map(a=>a.id));
+  const baseVisible=services.map(s=>{
     const item=managed.find(row=>row.slug===s.slug)?.published;
-    return item?{...s,title:item.title,summary:item.summary||s.summary}:s;
+    const cover=item?.images[0]&&serviceCoverSet.has(item.images[0])?mediaSrc(item.images[0],768):undefined;
+    return item?{...s,title:item.title,summary:item.summary||s.summary,group:(item.type as typeof s.group)||s.group,coverSrc:cover}:s;
   });
-  if(!slug)return <><PageLead className="services-page-lead" title={baseTitles.services} summary="Planning, engineering, construction and consulting for your project."/>
-    <ServicesShowcase items={visible}/>
-    <ConstructionPhotos story="construction"/>
-    <Consultation/></>;
+  const baseSlugs=new Set<string>(services.map(s=>s.slug));
+  const customVisible=managed.filter(row=>!baseSlugs.has(row.slug)).map(row=>{
+    const cover=row.published.images[0]&&serviceCoverSet.has(row.published.images[0])?mediaSrc(row.published.images[0],768):undefined;
+    return {
+      slug:row.slug,
+      title:row.published.title,
+      summary:row.published.summary,
+      group:row.published.type||'Construction',
+      icon:'Building2' as const,
+      deliverables:row.published.blocks.map(b=>b.heading).filter(Boolean),
+      inputs:'Site location, built-up area, and scope requirements.',
+      process:'Consultation, technical planning, and supervised execution.',
+      question:'How do we get started?',
+      answer:row.published.blocks[0]?.body||'Contact FM Builders to discuss scope, schedule, and site requirements.',
+      coverSrc:cover,
+    };
+  });
+  const pageBlocks=pageEntry?.published.blocks??[];
+  const deletedCategories=new Set(pageBlocks.filter(b=>b.heading.startsWith('delcat::')).map(b=>b.heading.slice('delcat::'.length)));
+  const deletedServices=new Set(pageBlocks.filter(b=>b.heading.startsWith('delsvc::')).map(b=>b.heading.slice('delsvc::'.length)));
+  const visible=[...baseVisible,...customVisible].filter(s=>!deletedServices.has(s.slug)&&!deletedCategories.has(s.group));
+  if(!slug){
+    const categoryOverrides=Object.fromEntries(
+      pageBlocks
+        .filter(b=>b.heading.startsWith('cat::'))
+        .map(b=>{
+          const [,key,title,eyebrow]=b.heading.split('::');
+          return [key,{title:title||key,eyebrow:eyebrow||'',intro:b.body}];
+        }),
+    );
+    return <><PageLead className="services-page-lead" title={pageEntry?.published.title||baseTitles.services} summary={pageEntry?.published.summary||'Planning, engineering, construction and consulting for your project.'}/>
+      <ServicesShowcase items={visible} categoryOverrides={categoryOverrides}/>
+      <ConstructionPhotos story="construction"/>
+      <Consultation/></>;
+  }
   const service=visible.find(s=>s.slug===slug);
   if(!service)notFound();
   const extra=managed.find(row=>row.slug===slug);
@@ -241,7 +280,7 @@ async function Contact({query}:{query:Query}) {
   return <><PageLead className="contact-page-lead" title={item?.published.title||baseTitles.contact} summary={item?.published.summary||'Tell us what you’re planning and where the work will take place.'}/>
     <section className="section" style={{paddingBlock:'28px 44px'}}><div className="wrap contact-grid"><div className="contact-side-stack"><aside className="panel contact-info-card"><h2>{c.title}</h2><p><MapPin size={15}/> {c.address||c.locality}</p><p>Serving the {c.region}</p>{c.hours&&<p>{c.hours}</p>}{c.map&&<p><a href={c.map}>Open map</a></p>}<Channels/><Blocks item={item}/></aside><aside className="panel contact-direct-card"><h3>Direct contact</h3><ul className="contact-direct-list"><li><a href={'tel:'+directPhone.replace(/\s+/g,'')} className="contact-call-btn"><Phone size={15} aria-hidden="true"/><span>Call {directPhone}</span></a></li><li><a href={'mailto:'+directEmail}><Mail size={15} aria-hidden="true"/><span>{directEmail}</span></a></li></ul></aside></div>
     <div className="panel"><h2>{c.quoteLabel}</h2>{project&&<p>Discuss a project like {project.published.title}.</p>}
-    <ContactWhatsappWizard initialEnquiry={service?.title} projectTitle={project?.published.title}/></div></div></section></>;
+    <ContactWhatsappWizard initialEnquiry={service?.title} projectTitle={project?.published.title} enquiryOptions={c.consultationTypes.length?c.consultationTypes:undefined} districts={c.calculatorDistricts.length?c.calculatorDistricts:undefined} whatsappNumber={c.whatsapp||c.phone||undefined}/></div></div></section></>;
 }
 
 async function Legal({slug}:{slug:typeof legalPaths[number]}) {
@@ -266,13 +305,17 @@ export default async function Route({params,searchParams}:Props) {
   if(root==='about')return <About/>;
   if(root==='contact')return <Contact query={query}/>;
   if(root==='cost-calculator') {
-    const [rate,enabled]=await Promise.all([activeRate('residential'),intakeEnabled()]);
+    const [c,pageEntry,rate,enabled,calcFaqs]=await Promise.all([
+      company(),entry('page','estimation'),activeRate('residential'),intakeEnabled(),entries('faq',{size:20}),
+    ]);
     const config=rate?.config??(await hasEffectivePublishedRate('residential')?undefined:residentialPlanningRates);
-    return <><PageLead className="calculator-page-lead" title="House construction cost calculator" summary="Plan your build floor by floor. Compare FM Builders packages and build an itemised estimate."/>
+    const customFaqs=calcFaqs.filter(f=>f.published.contexts.includes('cost-calculator')).map(f=>[f.published.title,f.published.summary] as const);
+    const displayFaqs=customFaqs.length?customFaqs:[['What is built-up area?','For budgeting, enter the proposed built-up area of each floor. Agree the exact measurement method and billable scope before signing a contract.'],faq[1]] as const;
+    return <><PageLead className="calculator-page-lead" title={pageEntry?.published.title||'House construction cost calculator'} summary={pageEntry?.published.summary||'Plan your build floor by floor. Compare FM Builders packages and build an itemised estimate.'}/>
       <section className="section estimate-section"><div className="wrap">
-        <CalculatorWizard key={rate?.id??'area-planner'} config={config} version={rate?.id} effective={rate?.effective_at.toISOString()} preset={read(query,'tier')} enabled={enabled}/>
+        <CalculatorWizard key={rate?.id??'area-planner'} config={config} version={rate?.id} effective={rate?.effective_at.toISOString()} preset={read(query,'tier')} enabled={enabled} districts={c.calculatorDistricts.length?c.calculatorDistricts:undefined}/>
       </div></section>
-      <section className="section section-sky"><div className="wrap split"><h2>Planning your budget</h2><Faq items={[['What is built-up area?','For budgeting, enter the proposed built-up area of each floor. Agree the exact measurement method and billable scope before signing a contract.'],faq[1]]}/></div></section><ConstructionPhotos story="calculator" compact/></>;
+      <section className="section section-sky"><div className="wrap split"><h2>Planning your budget</h2><Faq items={[...displayFaqs]}/></div></section><ConstructionPhotos story="calculator" compact/></>;
   }
   if(legalPaths.includes(root as typeof legalPaths[number]))return <Legal slug={root as typeof legalPaths[number]}/>;
   if(root==='joint-venture'||root==='referral'){

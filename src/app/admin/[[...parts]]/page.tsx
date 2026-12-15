@@ -1,7 +1,7 @@
 import type {Metadata} from 'next';
 import Link from 'next/link';
 import {notFound,redirect} from 'next/navigation';
-import {Calculator,ClipboardList,FileText,Images,LayoutDashboard,Settings,Shield,Users,BriefcaseBusiness} from 'lucide-react';
+import {Calculator,ChevronDown,ClipboardList,LayoutDashboard,LayoutTemplate,Settings,BriefcaseBusiness} from 'lucide-react';
 import {actor,type Actor} from '@/lib/auth';
 import {permits,type Permission,type Role} from '@/lib/policy';
 import {db,hasDb} from '@/lib/db';
@@ -11,17 +11,23 @@ import {catalogSchema,families,inr,sqft,type Catalog,type Report} from '@/lib/es
 import {residentialPlanningRates} from '@/lib/planning-rates';
 import {appStatuses,contentSchema,defaultCompany,kinds,leadStatuses,leadTypes,type Kind,type Content,type Company} from '@/lib/content-schema';
 import {opaque} from '@/lib/http';
+import {mediaSrc} from '@/lib/paths';
+import {CLIENT_SAMPLE_PROJECTS,sampleProjectPhotos} from '@/lib/sample-project-photos';
 import {services} from '@/lib/brochure';
-import {Empty} from '@/components/common';
-import {AccountForm,ApplicationStatus,CompanyEditor,ContentEditor,LeadEditor,Logout,MediaControls,MediaUpload,RateEditor,TeamEditor} from '@/components/admin/forms';
+import {DEFAULT_TICKER_HIGHLIGHTS,Empty} from '@/components/common';
+import {AccountForm,ApplicationStatus,CompanyEditor,ContentEditor,LeadEditor,Logout,MediaControls,MediaUpload,ProjectDeleteButton,RateEditor,TeamEditor} from '@/components/admin/forms';
+import {HomePageEditor} from '@/components/admin/home-page-editor';
+import {BannerPageEditor,CareersPageEditor,ContactPageEditor,PricingPageEditor,ServicesPageEditor,SocialMediasPageEditor} from '@/components/admin/site-customization-editors';
+import {EstimationPageEditor} from '@/components/admin/estimation-page-editor';
 
 export const dynamic='force-dynamic';
 export const metadata:Metadata={title:'Admin workspace',robots:{index:false,follow:false}};
 const links=[
   ['Overview','/admin',LayoutDashboard,null],['Enquiries','/admin/enquiries',ClipboardList,'leads'],
-  ['Construction Calculator Rates','/admin/calculator/rates',Calculator,'rates'],['Content','/admin/content',FileText,null],
-  ['Media library','/admin/media',Images,'media'],['Applications','/admin/applications',BriefcaseBusiness,'jobs'],
-  ['Company settings','/admin/settings/company',Settings,'company'],['Team & access','/admin/team',Users,'staff'],['Audit log','/admin/audit',Shield,'audit'],
+  ['Site Customization','/admin/pages',LayoutTemplate,'content'],
+  ['Construction Calculator Rates','/admin/calculator/rates',Calculator,'rates'],
+  ['Applications','/admin/applications',BriefcaseBusiness,'jobs'],
+  ['Company settings','/admin/settings/company',Settings,'company'],
 ] as const;
 const kindNames:Record<Kind,string>={page:'Pages',service:'Services',project:'Projects',post:'Articles',category:'Blog categories',testimonial:'Testimonials',faq:'FAQs',job:'Vacancies',area:'Service areas',legal:'Legal documents',company:'Company'};
 type Query=Record<string,string|string[]|undefined>;
@@ -58,10 +64,7 @@ async function Dashboard({user}:{user:Actor}){
 }
 async function ContentScreen({user,raw,id,q}:{user:Actor;raw?:string;id?:string;q:Query}){
   const allowed=kinds.filter(k=>k!=='company'&&permits(user.role,entryPermission(k)));
-  if(!raw) {
-    if(!allowed.length)notFound();
-    return <><Heading title="Content"/><div className="entry-grid">{allowed.map(kind=><Link href={'/admin/content/'+kind} className="panel text-link" key={kind}>{kindNames[kind]}</Link>)}</div></>;
-  }
+  if(!raw)notFound();
   const kind=allowed.find(k=>k===raw);
   if(!kind)notFound();
   const sql=db();
@@ -85,9 +88,23 @@ async function ContentScreen({user,raw,id,q}:{user:Actor;raw?:string;id?:string;
   ]);
   const row=rows[0];
   if(id!=='new'&&!row)notFound();
-  const initial:Content=row?.draft??contentSchema.parse({title:'Untitled'});
-  return <><Link href={base}>Back to {kindNames[kind].toLowerCase()}</Link><Heading title={row?.draft.title??'New '+kind}/>
-    <ContentEditor key={id} kind={kind} initial={initial} entry={row?{id:row.id,slug:row.slug,revision:row.revision,published:row.live}:undefined} canPublish={permits(user.role,'publish')} categories={cats} assets={assets}/></>;
+  const prefillTitle=id==='new'&&kind==='project'?query(q,'title'):'';
+  const prefillSlug=prefillTitle?prefillTitle.toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,90):'';
+  const prefillStatus=query(q,'status');
+  const initial:Content=row?.draft??contentSchema.parse({
+    title:prefillTitle||'Untitled',
+    ...(prefillTitle?{
+      summary:query(q,'summary'),
+      locality:query(q,'locality'),
+      type:query(q,'type'),
+      status:(['COMPLETED','ONGOING','PLANNED'].includes(prefillStatus)?prefillStatus:'ONGOING') as Content['status'],
+      plot:query(q,'plot'),
+      built:query(q,'built'),
+      showOnHome:true,
+    }:{}),
+  });
+  return <><Link href={base}>Back to {kindNames[kind].toLowerCase()}</Link><Heading title={row?.draft.title??(prefillTitle||'New '+kind)}/>
+    <ContentEditor key={id} kind={kind} initial={initial} entry={row?{id:row.id,slug:row.slug,revision:row.revision,published:row.live}:prefillSlug?{id:'',slug:prefillSlug,revision:0,published:false}:undefined} canPublish={permits(user.role,'publish')} categories={cats} assets={assets}/></>;
 }
 async function CompanySettings({user}:{user:Actor}){
   guard(user,'company');
@@ -216,6 +233,153 @@ async function AuditLog({user,q}:{user:Actor;q:Query}){
   return <><Heading title="Audit log"/><div className="record-list">{rows.slice(0,30).map(r=><article className="record" key={r.id}><div><h2>{r.action} · {r.entity}</h2><p className="wrap-word">{r.entity_id} · {r.email||'System'}</p><details><summary>Audit details</summary><pre>{JSON.stringify(r.detail,null,2)}</pre></details></div><time>{date(r.created_at)}</time></article>)}</div><Pagination path="/admin/audit" page={page} next={rows.length>30}/></>;
 }
 
+async function PagesScreen({user,pageSlug='home'}:{user:Actor;pageSlug?:string}){
+  guard(user,'content');
+  const sql=db();
+  const canPublish=permits(user.role,'publish');
+  const parsePage=(row:Record<string,unknown>|undefined)=>row?{id:String(row.id),revision:Number(row.revision),published:Boolean(row.is_pub),data:contentSchema.parse(row.draft)}:undefined;
+
+  if(pageSlug==='services'){
+    const [[pageRow],serviceRows]=await Promise.all([
+      sql`SELECT id,revision,published IS NOT NULL AS is_pub,draft FROM content WHERE kind='page' AND slug='services' AND archived_at IS NULL LIMIT 1`,
+      sql`SELECT id,slug,revision,published IS NOT NULL AS is_pub,draft FROM content WHERE kind='service' AND archived_at IS NULL ORDER BY updated_at DESC LIMIT 80`,
+    ]);
+    const managedServices=serviceRows.map(r=>({id:String(r.id),slug:String(r.slug),revision:Number(r.revision),published:Boolean(r.is_pub),data:contentSchema.parse(r.draft)}));
+    return <><Heading title="Site Customization — Services" summary="Edit the Services page header, add new services, or update existing service descriptions."/>
+      <ServicesPageEditor pageEntry={parsePage(pageRow)} baseServices={services} managedServices={managedServices} canPublish={canPublish}/></>;
+  }
+
+  if(pageSlug==='pricing'){
+    const active=await activeRate('residential');
+    const initialCatalog=active?.config??residentialPlanningRates;
+    const activeRatePtr=active?{id:active.id,revision:active.revision}:undefined;
+    return <><Heading title="Site Customization — Pricing" summary="Manage package rates and material/brand comparison specs."/>
+      <PricingPageEditor initialCatalog={initialCatalog} activeRatePtr={activeRatePtr}/></>;
+  }
+
+  if(pageSlug==='careers'){
+    const [[pageRow],jobRows]=await Promise.all([
+      sql`SELECT id,revision,published IS NOT NULL AS is_pub,draft FROM content WHERE kind='page' AND slug='careers' AND archived_at IS NULL LIMIT 1`,
+      sql`SELECT id,slug,revision,published IS NOT NULL AS is_pub,archived_at IS NOT NULL AS is_arch,draft FROM content WHERE kind='job' AND archived_at IS NULL ORDER BY updated_at DESC LIMIT 60`,
+    ]);
+    const jobs=jobRows.map(r=>({id:String(r.id),slug:String(r.slug),revision:Number(r.revision),published:Boolean(r.is_pub),archived:Boolean(r.is_arch),data:contentSchema.parse(r.draft)}));
+    return <><Heading title="Site Customization — Careers" summary="Manage Careers page header and add, publish, or remove job vacancies."/>
+      <CareersPageEditor pageEntry={parsePage(pageRow)} jobs={jobs} canPublish={canPublish}/></>;
+  }
+
+  if(pageSlug==='contact'){
+    const [companyRow]=await sql`SELECT id,revision,draft FROM content WHERE kind='company' AND slug='company' AND archived_at IS NULL LIMIT 1`;
+    const companyData=companyRow?{...defaultCompany,...(companyRow.draft as Partial<Company>)}:defaultCompany;
+    const companyEntry=companyRow?{id:String(companyRow.id),revision:Number(companyRow.revision)}:undefined;
+    return <><Heading title="Site Customization — Contact" summary="Edit office details, direct phone/email, social links, and consultation dropdown options."/>
+      <ContactPageEditor companyData={companyData} companyEntry={companyEntry}/></>;
+  }
+
+  if(pageSlug==='estimation'){
+    const [[pageRow],[companyRow],active,faqRows]=await Promise.all([
+      sql`SELECT id,revision,published IS NOT NULL AS is_pub,draft FROM content WHERE kind='page' AND slug='estimation' AND archived_at IS NULL LIMIT 1`,
+      sql`SELECT id,revision,draft FROM content WHERE kind='company' AND slug='company' AND archived_at IS NULL LIMIT 1`,
+      activeRate('residential'),
+      sql`SELECT id,slug,revision,published IS NOT NULL AS is_pub,draft FROM content WHERE kind='faq' AND archived_at IS NULL ORDER BY updated_at DESC LIMIT 40`,
+    ]);
+    const companyData=companyRow?{...defaultCompany,...(companyRow.draft as Partial<Company>)}:defaultCompany;
+    const companyEntry=companyRow?{id:String(companyRow.id),revision:Number(companyRow.revision)}:undefined;
+    const initialCatalog=active?.config??residentialPlanningRates;
+    const activeRatePtr=active?{id:active.id,revision:active.revision}:undefined;
+    const faqs=faqRows.map(r=>({id:String(r.id),slug:String(r.slug),revision:Number(r.revision),published:Boolean(r.is_pub),data:contentSchema.parse(r.draft)})).filter(f=>f.data.contexts.includes('cost-calculator'));
+    return <><Heading title="Site Customization — Get Estimation" summary="Add, edit, or delete calculator packages, add-ons, locations, FAQs, and disclaimer."/>
+      <EstimationPageEditor pageEntry={parsePage(pageRow)} initialCatalog={initialCatalog} activeRatePtr={activeRatePtr} companyData={companyData} companyEntry={companyEntry} faqs={faqs} canPublish={canPublish}/></>;
+  }
+
+  if(pageSlug==='banner'){
+    const [companyRow]=await sql`SELECT id,revision,draft FROM content WHERE kind='company' AND slug='company' AND archived_at IS NULL LIMIT 1`;
+    const companyData=companyRow?{...defaultCompany,...(companyRow.draft as Partial<Company>)}:defaultCompany;
+    const companyEntry=companyRow?{id:String(companyRow.id),revision:Number(companyRow.revision)}:undefined;
+    const initialItems=companyData.bannerItems.length?companyData.bannerItems:[...DEFAULT_TICKER_HIGHLIGHTS];
+    return <><Heading title="Site Customization — Banner" summary="Add, edit, reorder, or delete the top announcement banner highlights."/>
+      <BannerPageEditor companyData={companyData} companyEntry={companyEntry} initialItems={initialItems}/></>;
+  }
+
+  if(pageSlug==='social-medias'){
+    const [companyRow]=await sql`SELECT id,revision,draft FROM content WHERE kind='company' AND slug='company' AND archived_at IS NULL LIMIT 1`;
+    const companyData=companyRow?{...defaultCompany,...(companyRow.draft as Partial<Company>)}:defaultCompany;
+    const companyEntry=companyRow?{id:String(companyRow.id),revision:Number(companyRow.revision)}:undefined;
+    return <><Heading title="Site Customization — Social Medias" summary="Update Instagram, Facebook, and YouTube follower counts shown on the Home page."/>
+      <SocialMediasPageEditor companyData={companyData} companyEntry={companyEntry}/></>;
+  }
+
+  if(pageSlug!=='home')notFound();
+  const [[homeRow],[companyRow],storyRows,assets]=await Promise.all([
+    sql`SELECT id,revision,published IS NOT NULL AS is_pub,draft FROM content WHERE kind='page' AND slug='home' AND archived_at IS NULL LIMIT 1`,
+    sql`SELECT id,revision,draft FROM content WHERE kind='company' AND slug='company' AND archived_at IS NULL LIMIT 1`,
+    sql`SELECT id,slug,revision,published IS NOT NULL AS is_pub,draft FROM content WHERE kind='testimonial' AND archived_at IS NULL ORDER BY updated_at DESC LIMIT 40`,
+    sql<{id:string;alt:string}[]>`SELECT id,alt FROM media WHERE kind='IMAGE' AND state='APPROVED' ORDER BY created_at DESC LIMIT 60`,
+  ]);
+  const homeEntry=parsePage(homeRow);
+  const companyData=companyRow?{...defaultCompany,...(companyRow.draft as Partial<Company>)}:defaultCompany;
+  const companyEntry=companyRow?{id:String(companyRow.id),revision:Number(companyRow.revision)}:undefined;
+  const stories=storyRows.map(r=>({id:String(r.id),slug:String(r.slug),revision:Number(r.revision),published:Boolean(r.is_pub),data:contentSchema.parse(r.draft)}));
+  return <><Heading title="Site Customization — Home Page" summary="Manage the Home page hero text, shared stories heading, and story videos."/>
+    <HomePageEditor homeEntry={homeEntry} companyData={companyData} companyEntry={companyEntry} stories={stories} assets={assets} canPublish={canPublish}/></>;
+}
+
+async function ProjectsAdminScreen({user}:{user:Actor}){
+  guard(user,'content');
+  const sql=db();
+  const [rows,[projectsPageRow]]=await Promise.all([
+    sql`SELECT id,slug,revision,published IS NOT NULL AS is_pub,draft,updated_at FROM content WHERE kind='project' AND archived_at IS NULL ORDER BY updated_at DESC LIMIT 120`,
+    sql`SELECT id,revision,draft FROM content WHERE kind='page' AND slug='projects' AND archived_at IS NULL LIMIT 1`,
+  ]);
+  const projectsPage=projectsPageRow?{id:String(projectsPageRow.id),revision:Number(projectsPageRow.revision),data:contentSchema.parse(projectsPageRow.draft)}:undefined;
+  const deletedSampleTitles=new Set((projectsPage?.data.blocks??[]).filter(b=>b.heading.startsWith('delproj::')).map(b=>b.heading.slice('delproj::'.length).trim().toLowerCase()));
+  const existingTitles=new Set(rows.map(r=>contentSchema.parse(r.draft).title.trim().toLowerCase()));
+  const sampleList=[...CLIENT_SAMPLE_PROJECTS.COMPLETED,...CLIENT_SAMPLE_PROJECTS.ONGOING,...CLIENT_SAMPLE_PROJECTS.PLANNED].filter(s=>{
+    const key=s.title.trim().toLowerCase();
+    return !existingTitles.has(key)&&!deletedSampleTitles.has(key);
+  });
+  return <><Heading title="Projects" summary="Upload and manage construction projects with photos and thumbnails. Projects with Visible on Home page ticked appear in Our construction projects."/>
+    <div className="actions"><Link className="button" href="/admin/content/project/new">+ Add New Project</Link><Link className="button button-outline" href="/projects" target="_blank">View Public Projects</Link></div>
+    {rows.length>0&&<div className="record-list">{rows.map(r=>{
+      const d=contentSchema.parse(r.draft);
+      const showOnHome=d.showOnHome!==false;
+      const thumb=d.images[0]?mediaSrc(d.images[0],480):sampleProjectPhotos[String(r.slug)]?.src;
+      return <article className="record" key={String(r.id)} style={{alignItems:'center'}}>
+        <div style={{display:'flex',alignItems:'center',gap:'14px'}}>
+          {thumb?/* eslint-disable-next-line @next/next/no-img-element */<img src={thumb} alt={d.title} width={84} height={60} style={{width:'84px',height:'60px',objectFit:'cover',borderRadius:'8px',flexShrink:0}}/>:<div style={{width:'84px',height:'60px',borderRadius:'8px',background:'#eef4f9',display:'grid',placeItems:'center',fontSize:'0.72rem',color:'#4b5d6b',flexShrink:0}}>No photo</div>}
+          <div>
+            <h3 style={{fontSize:'1.05rem',lineHeight:1.3,margin:0}}>{d.title}</h3>
+            <p className="muted" style={{fontSize:'0.86rem',margin:'2px 0 0'}}>{d.status} · {r.is_pub?'Published':'Draft'} · {showOnHome?'Shown on Home page':'Hidden from Home page'}{d.locality?` · ${d.locality}`:''}</p>
+          </div>
+        </div>
+        <div className="actions">
+          <Link className="button button-outline button-small" href={`/admin/content/project/${r.id}`}>Edit &amp; Photos</Link>
+          <ProjectDeleteButton id={String(r.id)} slug={String(r.slug)} revision={Number(r.revision)} title={d.title} data={d}/>
+        </div>
+      </article>;
+    })}</div>}
+    {sampleList.length>0&&<><h2 style={{marginTop:'20px',fontSize:'1.2rem'}}>Client Portfolio Showcase Projects ({sampleList.length})</h2>
+      <div className="record-list">{sampleList.map(s=>{
+        const qs=new URLSearchParams({title:s.title,summary:s.summary,locality:s.locality,type:s.type,status:s.status,plot:s.plot,built:s.built});
+        const sampleSlug=s.title.toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,90);
+        const sampleData=contentSchema.parse({title:s.title,summary:s.summary,locality:s.locality,type:s.type,status:s.status,plot:s.plot,built:s.built,approved:true});
+        return <article className="record" key={s.id} style={{alignItems:'center'}}>
+          <div style={{display:'flex',alignItems:'center',gap:'14px'}}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={s.coverSrc} alt={s.coverAlt} width={84} height={60} style={{width:'84px',height:'60px',objectFit:'cover',borderRadius:'8px',flexShrink:0}}/>
+            <div>
+              <h3 style={{fontSize:'1.05rem',lineHeight:1.3,margin:0}}>{s.title}</h3>
+              <p className="muted" style={{fontSize:'0.86rem',margin:'2px 0 0'}}>{s.status} · Portfolio showcase · {s.locality}{s.built?` · ${s.built}`:''}</p>
+            </div>
+          </div>
+          <div className="actions">
+            <Link className="button button-outline button-small" href={`/admin/content/project/new?${qs.toString()}`}>Customize / Upload Photos</Link>
+            <ProjectDeleteButton slug={sampleSlug} title={s.title} data={sampleData} projectsPage={projectsPage}/>
+          </div>
+        </article>;
+      })}</div></>}
+    {rows.length===0&&sampleList.length===0&&<Empty>No projects added yet.</Empty>}</>;
+}
+
 export default async function Admin({params,searchParams}:{params:Promise<{parts?:string[]}>;searchParams:Promise<Query>}){
   const parts=(await params).parts??[];
   const [section,sub,id]=parts;
@@ -230,6 +394,8 @@ export default async function Admin({params,searchParams}:{params:Promise<{parts
   const q=await searchParams;
   let body:React.ReactNode;
   if(!section)body=<Dashboard user={user}/>;
+  else if(section==='pages'&&!id)body=<PagesScreen user={user} pageSlug={sub||'home'}/>;
+  else if(section==='projects'&&!sub)body=<ProjectsAdminScreen user={user}/>;
   else if(section==='content')body=<ContentScreen user={user} raw={sub} id={id} q={q}/>;
   else if(section==='settings'&&sub==='company'&&!id)body=<CompanySettings user={user}/>;
   else if(section==='calculator'&&sub==='rates')body=<RateScreen user={user} id={id} q={q}/>;
@@ -239,7 +405,35 @@ export default async function Admin({params,searchParams}:{params:Promise<{parts
   else if(section==='team'&&!sub)body=<Team user={user}/>;
   else if(section==='audit'&&!sub)body=<AuditLog user={user} q={q}/>;
   else notFound();
-  const menu=links.filter(([name,,,permission])=>permission?permits(user.role,permission):name!=='Content'||permits(user.role,'content')||permits(user.role,'jobs'));
-  const navigation=<nav aria-label="Admin navigation">{menu.map(([title,href,Icon])=><Link href={href} key={href}><Icon size={17}/>{title}</Link>)}</nav>;
+  const customizationSubLinks=[
+    ['Home Page','/admin/pages/home'],
+    ['Services','/admin/pages/services'],
+    ['Pricing','/admin/pages/pricing'],
+    ['Projects','/admin/projects'],
+    ['Careers','/admin/pages/careers'],
+    ['Contact','/admin/pages/contact'],
+    ['Get Estimation','/admin/pages/estimation'],
+    ['Banner','/admin/pages/banner'],
+    ['Social Medias','/admin/pages/social-medias'],
+  ] as const;
+  const currentPath='/admin'+(parts.length?'/'+parts.join('/'):'');
+  const isCustomizationActive=section==='pages'||section==='projects';
+  const menu=links.filter(([,,,permission])=>!permission||permits(user.role,permission));
+  const navigation=<nav aria-label="Admin navigation">{menu.map(([title,href,Icon])=>{
+    if(href==='/admin/pages'){
+      return <details className="admin-nav-group" key={href} open={isCustomizationActive}>
+        <summary className="admin-nav-summary">
+          <span className="admin-nav-summary-label"><Icon size={17}/>{title}</span>
+          <ChevronDown size={15} className="admin-nav-chevron" aria-hidden="true"/>
+        </summary>
+        <div className="admin-nav-sub">
+          {customizationSubLinks.map(([subTitle,subHref])=>(
+            <Link href={subHref} key={subHref} data-active={currentPath===subHref||(subHref==='/admin/pages/home'&&currentPath==='/admin/pages')?'true':undefined}>{subTitle}</Link>
+          ))}
+        </div>
+      </details>;
+    }
+    return <Link href={href} key={href} data-active={currentPath===href?'true':undefined}><Icon size={17}/>{title}</Link>;
+  })}</nav>;
   return <div className="admin-frame"><aside className="admin-sidebar"><Link className="admin-brand" href="/admin">FM Builders</Link><p>{label(user.role)}</p><div className="desktop-admin-nav">{navigation}</div><details className="mobile-admin-nav"><summary>Workspace navigation</summary>{navigation}</details><Link href="/">View website</Link><Logout/></aside><main id="main" className="admin-main">{body}</main></div>;
 }

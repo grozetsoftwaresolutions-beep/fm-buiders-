@@ -3,7 +3,7 @@ import { ArrowUpRight, CameraOff, MapPin } from 'lucide-react';
 import type { Entry } from '@/lib/content';
 import { publicImages } from '@/lib/media';
 import { mediaSrc } from '@/lib/paths';
-import { sampleProjectPhotos } from '@/lib/sample-project-photos';
+import { CLIENT_SAMPLE_PROJECTS, sampleProjectPhotos } from '@/lib/sample-project-photos';
 import {
   ProjectsMobileFlip,
   type MobileProjectGroup,
@@ -18,168 +18,9 @@ const statusLabels: Record<string, string> = {
 };
 
 const MOBILE_SAMPLE_PROJECTS: Record<'COMPLETED' | 'ONGOING' | 'PLANNED', MobileProjectItem[]> = {
-  COMPLETED: [
-    {
-      id: 'sample-completed-1',
-      title: 'Srinivasapuram Duplex Residence',
-      summary: 'Turnkey 3BHK duplex home with double-height living area, teakwood main door and shaded sit-out.',
-      status: 'COMPLETED',
-      statusLabel: 'Completed',
-      locality: 'Kumbakonam',
-      type: 'Duplex Residence',
-      plot: '1,800 sq.ft',
-      built: '2,650 sq.ft',
-      coverSrc: '/images/hero-villa-4.webp',
-      coverAlt: 'Completed duplex residence in Kumbakonam',
-    },
-    {
-      id: 'sample-completed-2',
-      title: 'Medical College Road Villa',
-      summary: 'Two-storey modern family villa with ventilated central courtyard and rainwater harvesting sump.',
-      status: 'COMPLETED',
-      statusLabel: 'Completed',
-      locality: 'Thanjavur',
-      type: 'Custom Villa',
-      plot: '2,400 sq.ft',
-      built: '3,100 sq.ft',
-      coverSrc: '/images/hero-villa-5.webp',
-      coverAlt: 'Completed two-storey family villa in Thanjavur',
-    },
-    {
-      id: 'sample-completed-3',
-      title: 'Papanasam Sloped-Roof Home',
-      summary: 'Tropical sloped-roof residence with covered two-car parking, weather-shield exterior paint and garden lawn.',
-      status: 'COMPLETED',
-      statusLabel: 'Completed',
-      locality: 'Papanasam',
-      type: 'Independent Home',
-      plot: '2,100 sq.ft',
-      built: '2,250 sq.ft',
-      coverSrc: '/images/hero-villa-6.webp',
-      coverAlt: 'Completed sloped-roof home in Papanasam',
-    },
-    {
-      id: 'sample-completed-4',
-      title: 'Swamimalai Courtyard House',
-      summary: 'Traditional-modern residence with Athangudi-inspired verandah tiles and cross-ventilated bedrooms.',
-      status: 'COMPLETED',
-      statusLabel: 'Completed',
-      locality: 'Swamimalai',
-      type: 'Courtyard Home',
-      plot: '1,650 sq.ft',
-      built: '1,950 sq.ft',
-      coverSrc: '/images/construction/finished-house.webp',
-      coverAlt: 'Completed courtyard house in Swamimalai',
-    },
-  ],
-  ONGOING: [
-    {
-      id: 'sample-ongoing-1',
-      title: 'Darasuram G+1 Family Home',
-      summary: 'First-floor slab curing and brick masonry underway with in-house QA/QC structural supervision.',
-      status: 'ONGOING',
-      statusLabel: 'Ongoing',
-      locality: 'Darasuram',
-      type: 'G+1 Residence',
-      plot: '1,500 sq.ft',
-      built: '2,150 sq.ft',
-      coverSrc: '/images/construction/site-structure.webp',
-      coverAlt: 'Ongoing RCC structure in Darasuram',
-    },
-    {
-      id: 'sample-ongoing-2',
-      title: 'Mayiladuthurai Corner Villa',
-      summary: 'Brickwork and concealed electrical/plumbing conduit stage progressing on schedule.',
-      status: 'ONGOING',
-      statusLabel: 'Ongoing',
-      locality: 'Mayiladuthurai',
-      type: 'Corner Villa',
-      plot: '2,000 sq.ft',
-      built: '2,700 sq.ft',
-      coverSrc: '/images/construction/brickwork.webp',
-      coverAlt: 'Ongoing brickwork stage in Mayiladuthurai',
-    },
-    {
-      id: 'sample-ongoing-3',
-      title: 'Mannargudi Premium Residence',
-      summary: 'Interior wall putty, vitrified tile laying and teak joinery installation in progress.',
-      status: 'ONGOING',
-      statusLabel: 'Ongoing',
-      locality: 'Mannargudi',
-      type: 'Premium Home',
-      plot: '1,800 sq.ft',
-      built: '2,400 sq.ft',
-      coverSrc: '/images/construction/finishes.webp',
-      coverAlt: 'Ongoing interior finishing in Mannargudi',
-    },
-    {
-      id: 'sample-ongoing-4',
-      title: 'Aduthurai Courtyard Build',
-      summary: 'Central courtyard framing and roof waterproofing inspection completed by site engineers.',
-      status: 'ONGOING',
-      statusLabel: 'Ongoing',
-      locality: 'Aduthurai',
-      type: 'Courtyard Villa',
-      plot: '2,200 sq.ft',
-      built: '2,550 sq.ft',
-      coverSrc: '/images/construction/courtyard.webp',
-      coverAlt: 'Ongoing courtyard residence in Aduthurai',
-    },
-  ],
-  PLANNED: [
-    {
-      id: 'sample-planned-1',
-      title: 'Natchiyarkoil 3BHK Elevation',
-      summary: '3D elevation and structural working drawings finalized; soil testing and layout marking scheduled.',
-      status: 'PLANNED',
-      statusLabel: 'Planned',
-      locality: 'Natchiyarkoil',
-      type: 'Modern 3BHK',
-      plot: '1,500 sq.ft',
-      built: '1,900 sq.ft',
-      coverSrc: '/images/services/elevation-design.webp',
-      coverAlt: 'Planned 3BHK elevation in Natchiyarkoil',
-    },
-    {
-      id: 'sample-planned-2',
-      title: 'Thiruvidaimarudur Eco Villa',
-      summary: 'Solar-ready roof, rainwater recharge pit and passive cooling plan approved for municipal permit.',
-      status: 'PLANNED',
-      statusLabel: 'Planned',
-      locality: 'Thiruvidaimarudur',
-      type: 'Eco Residence',
-      plot: '2,400 sq.ft',
-      built: '2,800 sq.ft',
-      coverSrc: '/images/services/sustainable-construction.webp',
-      coverAlt: 'Planned eco villa in Thiruvidaimarudur',
-    },
-    {
-      id: 'sample-planned-3',
-      title: 'Kumbakonam Bypass Commercial',
-      summary: 'Ground + 2 retail and office complex in structural design and approval documentation stage.',
-      status: 'PLANNED',
-      statusLabel: 'Planned',
-      locality: 'Kumbakonam',
-      type: 'Commercial Build',
-      plot: '3,000 sq.ft',
-      built: '5,400 sq.ft',
-      coverSrc: '/images/services/commercial-construction.webp',
-      coverAlt: 'Planned commercial complex in Kumbakonam',
-    },
-    {
-      id: 'sample-planned-4',
-      title: 'Thanjavur New Housing Plot',
-      summary: 'Architectural floor plan and BOQ estimate prepared for a compact two-storey family residence.',
-      status: 'PLANNED',
-      statusLabel: 'Planned',
-      locality: 'Thanjavur',
-      type: 'G+1 Residence',
-      plot: '1,200 sq.ft',
-      built: '1,850 sq.ft',
-      coverSrc: '/images/planning.webp',
-      coverAlt: 'Planned G+1 residence in Thanjavur',
-    },
-  ],
+  COMPLETED: CLIENT_SAMPLE_PROJECTS.COMPLETED.map((p) => ({ ...p, statusLabel: 'Completed' })),
+  ONGOING: CLIENT_SAMPLE_PROJECTS.ONGOING.map((p) => ({ ...p, statusLabel: 'Ongoing' })),
+  PLANNED: CLIENT_SAMPLE_PROJECTS.PLANNED.map((p) => ({ ...p, statusLabel: 'Planned' })),
 };
 
 const statusOptions = [
@@ -194,11 +35,13 @@ export async function ProjectsShowcase({
   status,
   type,
   hasFilters,
+  hiddenTitles = [],
 }: {
   items: Entry[];
   status: string;
   type: string;
   hasFilters: boolean;
+  hiddenTitles?: string[];
 }) {
   const images = new Map(
     (await publicImages(items.flatMap((i) => i.published.images.slice(0, 1)))).map((p) => [p.id, p]),
@@ -239,11 +82,16 @@ export async function ProjectsShowcase({
       ? [status]
       : ['COMPLETED', 'ONGOING', 'PLANNED'];
 
+  const hiddenSet = new Set(hiddenTitles.map((t) => t.trim().toLowerCase()));
   const typeNeedle = type.trim().toLowerCase();
   const mobileGroups: MobileProjectGroup[] = mobileStatuses
     .map((cat) => {
       const realItems = items.filter((item) => item.published.status === cat).map(toMobileItem);
-      const combined = [...realItems, ...MOBILE_SAMPLE_PROJECTS[cat]].slice(0, 4);
+      const realTitles = new Set(realItems.map((r) => r.title.trim().toLowerCase()));
+      const visibleSamples = MOBILE_SAMPLE_PROJECTS[cat].filter(
+        (s) => !realTitles.has(s.title.trim().toLowerCase()) && !hiddenSet.has(s.title.trim().toLowerCase()),
+      );
+      const combined = [...realItems, ...visibleSamples].slice(0, Math.max(4, realItems.length));
       const filtered = typeNeedle
         ? combined.filter(
             (p) =>

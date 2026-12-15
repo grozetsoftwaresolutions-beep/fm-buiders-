@@ -1,3 +1,4 @@
+import {revalidatePath} from 'next/cache';
 import {cookies} from 'next/headers';
 import {z} from 'zod';
 import {audit,db,hasDb} from '@/lib/db';
@@ -47,8 +48,8 @@ export async function POST(request:Request,{params}:Context) {
       await db().begin(tx=>audit(tx,user.id,'upload','media',id));
       return reply({id});
     }
-    if(action==='content')return reply(await changeContent(user,await json(request,128_000)));
-    if(action==='rates')return reply(await changeRate(user,await json(request,128_000)));
+    if(action==='content'){const res=await changeContent(user,await json(request,128_000));revalidatePath('/','layout');return reply(res);}
+    if(action==='rates'){const res=await changeRate(user,await json(request,128_000));revalidatePath('/','layout');return reply(res);}
     if(action==='lead')return reply(await changeLead(user,await json(request,16_000)));
     if(action==='application')return reply(await changeApplication(user,await json(request,8192)));
     if(action==='staff')return reply(await changeStaff(user,await json(request,8192)));

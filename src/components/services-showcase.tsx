@@ -11,6 +11,7 @@ export interface ShowcaseService {
   deliverables: string[];
   inputs: string;
   process: string;
+  coverSrc?: string;
 }
 
 export const servicePhotos: Record<string, { src: string; alt: string }> = {
@@ -82,7 +83,19 @@ const groupMeta: Record<string, { id: string; eyebrow: string; intro: string }> 
   },
 };
 
-export function ServicesShowcase({ items }: { items: ShowcaseService[] }) {
+export interface CategoryOverride {
+  title: string;
+  eyebrow: string;
+  intro: string;
+}
+
+export function ServicesShowcase({
+  items,
+  categoryOverrides,
+}: {
+  items: ShowcaseService[];
+  categoryOverrides?: Record<string, CategoryOverride>;
+}) {
   const groups = Array.from(new Set(items.map((s) => s.group)));
   let globalIndex = 0;
 
@@ -94,9 +107,10 @@ export function ServicesShowcase({ items }: { items: ShowcaseService[] }) {
             {groups.map((group) => {
               const count = items.filter((s) => s.group === group).length;
               const id = groupMeta[group]?.id ?? group.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+              const displayTitle = categoryOverrides?.[group]?.title || group;
               return (
                 <a key={group} href={`#${id}`} className={styles.anchorPill}>
-                  <span>{group}</span>
+                  <span>{displayTitle}</span>
                   <span className={styles.pillCount}>{count}</span>
                 </a>
               );
@@ -112,11 +126,18 @@ export function ServicesShowcase({ items }: { items: ShowcaseService[] }) {
 
       {groups.map((group, groupIdx) => {
         const groupItems = items.filter((s) => s.group === group);
-        const meta = groupMeta[group] ?? {
+        const baseMeta = groupMeta[group] ?? {
           id: group.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
           eyebrow: 'FM Builders Services',
           intro: '',
         };
+        const override = categoryOverrides?.[group];
+        const meta = {
+          id: baseMeta.id,
+          eyebrow: override?.eyebrow || baseMeta.eyebrow,
+          intro: override?.intro !== undefined ? override.intro : baseMeta.intro,
+        };
+        const displayTitle = override?.title || group;
 
         return (
           <section
@@ -128,7 +149,7 @@ export function ServicesShowcase({ items }: { items: ShowcaseService[] }) {
               <div className={styles.groupHead}>
                 <div>
                   <p className={styles.eyebrow}>{meta.eyebrow}</p>
-                  <h2 className={styles.groupTitle}>{group}</h2>
+                  <h2 className={styles.groupTitle}>{displayTitle}</h2>
                   {meta.intro && <p className={styles.groupIntro}>{meta.intro}</p>}
                 </div>
                 <span className={styles.groupBadge}>{groupItems.length} services</span>
@@ -138,10 +159,12 @@ export function ServicesShowcase({ items }: { items: ShowcaseService[] }) {
                 {groupItems.map((service) => {
                   globalIndex += 1;
                   const num = String(globalIndex).padStart(2, '0');
-                  const photo = servicePhotos[service.slug] ?? {
-                    src: '/images/construction/site-structure.webp',
-                    alt: service.title,
-                  };
+                  const photo = service.coverSrc
+                    ? { src: service.coverSrc, alt: service.title }
+                    : (servicePhotos[service.slug] ?? {
+                        src: '/images/construction/site-structure.webp',
+                        alt: service.title,
+                      });
 
                   return (
                     <article

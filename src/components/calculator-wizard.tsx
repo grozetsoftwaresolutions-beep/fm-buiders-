@@ -22,7 +22,8 @@ type Saved={id:string;token:string;effective:string;report:Report};
 type PlanningResult={report:Report;id?:never;token?:never;effective?:never};
 const packageIcons=new Map([['standard',House],['premium',Building2]]);
 
-export function CalculatorWizard({config,version,effective,preset,enabled}:{config?:Catalog;version?:string;effective?:string;preset?:string;enabled:boolean}) {
+export function CalculatorWizard({config,version,effective,preset,enabled,districts}:{config?:Catalog;version?:string;effective?:string;preset?:string;enabled:boolean;districts?:string[]}) {
+  const districtList=districts?.length?districts:[...TAMIL_NADU_DISTRICTS];
   const limits=config?.geometry??defaultGeometry;
   const [lang,setLang]=useState<CalcLang>('en');
   const t=CALC_TEXT[lang];
@@ -374,7 +375,7 @@ export function CalculatorWizard({config,version,effective,preset,enabled}:{conf
           </div>
           <label>{t.siteLocation}<select required value={clientLocation} onChange={e=>setClientLocation(e.target.value)}>
             <option value="">{t.siteLocationPlaceholder}</option>
-            {TAMIL_NADU_DISTRICTS.map(district=><option key={district} value={district}>{district}</option>)}
+            {districtList.map(district=><option key={district} value={district}>{district}</option>)}
           </select></label>
           <label>{t.additionalNotes}<textarea rows={3} placeholder={t.additionalNotesPlaceholder} value={clientNotes} onChange={e=>setClientNotes(e.target.value)}/></label>
           <p className="muted">{t.consentNote}</p>

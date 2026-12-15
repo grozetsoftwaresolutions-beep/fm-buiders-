@@ -37,6 +37,14 @@ export async function remove(kind:Bucket,key:string) {
   const {client,bucket}=storage(kind);
   await client.send(new DeleteObjectCommand({Bucket:bucket,Key:key}));
 }
+export async function removeAsset(asset:{kind:'IMAGE'|'RESUME';object_key:string;metadata?:{widths?:number[]}|null}) {
+  if(asset.kind==='RESUME'){
+    await remove('QUARANTINE',asset.object_key).catch(()=>{});
+    return;
+  }
+  const sizes=asset.metadata?.widths?.length?asset.metadata.widths:widths;
+  await Promise.all(sizes.map(width=>remove('MEDIA',variantKey(asset.object_key,width)).catch(()=>{})));
+}
 export async function assetObject(kind:Bucket,key:string) {
   const {client,bucket}=storage(kind);
   const object=await client.send(new GetObjectCommand({Bucket:bucket,Key:key}));

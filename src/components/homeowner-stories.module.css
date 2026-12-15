@@ -18,7 +18,7 @@
   align-content:end;
   width:100%;
   aspect-ratio:9/16;
-  padding:16px;
+  padding:0;
   border:0;
   border-radius:12px;
   background:#172938;
@@ -28,7 +28,17 @@
   text-decoration:none;
 }
 .card:hover { color:#fff; }
-.card img { z-index:-2; object-fit:cover; }
+.card img {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  z-index:-2;
+  object-fit:cover;
+  object-position:center;
+  border-radius:inherit;
+}
+.card img[data-yt-hq='true'] { transform:scale(1.36); }
 .card:has(.caption)::before {
   position:absolute;
   z-index:-1;
@@ -49,7 +59,7 @@
   color:var(--brand-red);
 }
 .card:is(:hover,:focus-visible) .play { background:var(--brand-red); color:#fff; }
-.caption { display:grid; line-height:1.3; overflow-wrap:anywhere; }
+.caption { display:grid; padding:16px; line-height:1.3; overflow-wrap:anywhere; }
 .caption small { margin-top:4px; }
 .platform {
   display:grid;

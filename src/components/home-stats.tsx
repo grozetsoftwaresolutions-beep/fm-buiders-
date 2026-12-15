@@ -20,6 +20,7 @@ export function HomeStats() {
     if (motionPreference.matches) return;
 
     let frame = 0;
+    let delayTimer = 0;
     let start: number | undefined;
     const tick = (time: number) => {
       if (motionPreference.matches) {
@@ -36,12 +37,16 @@ export function HomeStats() {
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry?.isIntersecting) return;
       observer.disconnect();
-      frame = requestAnimationFrame(tick);
+      setProgress(0);
+      delayTimer = window.setTimeout(() => {
+        frame = requestAnimationFrame(tick);
+      }, 500);
     }, { threshold: 0.35 });
 
     observer.observe(element);
     return () => {
       observer.disconnect();
+      window.clearTimeout(delayTimer);
       cancelAnimationFrame(frame);
     };
   }, []);

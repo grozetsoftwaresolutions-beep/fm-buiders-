@@ -9,9 +9,7 @@ import {services as brochureServices} from '@/lib/brochure';
 const services=brochureServices.map(s=>[s.title,'/services/'+s.slug] as const);
 function subpages(href:string,commercial:boolean):readonly (readonly [string,string])[]{
   if(href==='/services')return services;
-  if(href==='/pricing')return [
-    ['Residential','/pricing/residential'],['Design','/pricing/design'],...(commercial?[['Commercial','/pricing/commercial'] as const]:[]),
-  ];
+  if(href==='/pricing')return commercial?[['Commercial','/pricing/commercial'] as const]:[];
   return [];
 }
 export function Nav({commercial=false}:{commercial?:boolean}) {

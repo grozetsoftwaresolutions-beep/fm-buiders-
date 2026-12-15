@@ -10,18 +10,47 @@ const featuredStories = [
   { platform:'Facebook', title:'A house owner shares her experience', href:'https://www.facebook.com/share/v/1AJeA1URiU/' },
 ] as const;
 
-function youtubeStoryEmbed(href:string) {
-  const url = new URL(href);
-  const parts = url.pathname.split('/');
-  let id: string | null = null;
-  if (url.hostname==='youtu.be') id = parts[1];
-  if (['youtube.com','www.youtube.com','m.youtube.com'].includes(url.hostname)) {
-    if (url.pathname==='/watch') id = url.searchParams.get('v');
-    if (['shorts','embed','live'].includes(parts[1])) id = parts[2];
+function youtubeVideoId(href:string) {
+  try {
+    const url = new URL(href);
+    const parts = url.pathname.split('/');
+    let id: string | null = null;
+    if (url.hostname==='youtu.be') id = parts[1];
+    if (['youtube.com','www.youtube.com','m.youtube.com'].includes(url.hostname)) {
+      if (url.pathname==='/watch') id = url.searchParams.get('v');
+      if (['shorts','embed','live'].includes(parts[1])) id = parts[2];
+    }
+    if (id && /^[A-Za-z0-9_-]{11}$/.test(id)) {
+      return id;
+    }
+  } catch {
+    return null;
   }
-  if (id && /^[A-Za-z0-9_-]{11}$/.test(id)) {
+  return null;
+}
+
+function youtubeStoryEmbed(href:string) {
+  const id = youtubeVideoId(href);
+  if (id) {
     return 'https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1';
   }
+}
+
+function isYoutubeShort(href:string) {
+  try {
+    const url = new URL(href);
+    return ['youtube.com','www.youtube.com','m.youtube.com'].includes(url.hostname) && url.pathname.startsWith('/shorts/');
+  } catch {
+    return false;
+  }
+}
+
+function youtubePoster(href:string) {
+  const id = youtubeVideoId(href);
+  if (!id) return null;
+  return isYoutubeShort(href)
+    ? `https://i.ytimg.com/vi/${id}/oar2.jpg`
+    : `https://i.ytimg.com/vi/${id}/maxresdefault.jpg`;
 }
 
 export async function homeownerStoryVideos():Promise<StoryVideo[]> {
@@ -59,13 +88,18 @@ export async function homeownerStoryVideos():Promise<StoryVideo[]> {
     },
     ...publishedVideos.map(({id,published})=>{
       const cover=published.images[0];
+      const ytPoster=youtubePoster(published.link);
+      const isShort=isYoutubeShort(published.link);
+      const embed=youtubeStoryEmbed(published.link);
       return {
         id,
+        platform:published.platform,
         title:published.title,
         caption:published.locality,
-        poster:cover&&covers.has(cover)?mediaSrc(cover,768):'/images/construction/site-structure.webp',
+        poster:cover&&covers.has(cover)?mediaSrc(cover,768):(ytPoster??'/images/construction/site-structure.webp'),
         href:published.link,
-        embed:youtubeStoryEmbed(published.link),
+        embed:embed&&isShort?embed+'&playsinline=1':embed,
+        portrait:isShort,
       };
     }),
   ];

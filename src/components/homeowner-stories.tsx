@@ -19,7 +19,45 @@ export type StoryVideo = {
 
 const platforms = {YouTube:Youtube, Instagram, Facebook};
 
-export function HomeownerStories({videos}:{videos:StoryVideo[]}) {
+function StoryPoster({src, title}:{src:string; title:string}) {
+  const [posterSrc, setPosterSrc] = useState(src);
+
+  function handleError() {
+    if (posterSrc.endsWith('/oar2.jpg')) {
+      setPosterSrc(posterSrc.replace(/\/oar2\.jpg$/, '/maxresdefault.jpg'));
+      return;
+    }
+    if (posterSrc.endsWith('/maxresdefault.jpg')) {
+      setPosterSrc(posterSrc.replace(/\/maxresdefault\.jpg$/, '/hqdefault.jpg'));
+      return;
+    }
+    if (posterSrc !== '/images/construction/site-structure.webp') {
+      setPosterSrc('/images/construction/site-structure.webp');
+    }
+  }
+
+  return (
+    <Image
+      src={posterSrc}
+      alt={title}
+      fill
+      sizes="(max-width: 360px) 88vw, 280px"
+      unoptimized
+      data-yt-hq={posterSrc.endsWith('/hqdefault.jpg') ? 'true' : undefined}
+      onError={handleError}
+    />
+  );
+}
+
+export function HomeownerStories({
+  videos,
+  eyebrow,
+  heading,
+}: {
+  videos: StoryVideo[];
+  eyebrow?: string;
+  heading?: string;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const reelRef = useRef<HTMLUListElement>(null);
   const [active,setActive] = useState<StoryVideo|null>(null);
@@ -83,8 +121,10 @@ export function HomeownerStories({videos}:{videos:StoryVideo[]}) {
 
   return <section className={`section ${styles.section}`} aria-labelledby="homeowner-stories-title">
     <div className="wrap">
-      <p className="eyebrow">200+ house owners</p>
-      <h2 id="homeowner-stories-title" className={styles.heading}><em>House owner stories</em> &amp; construction insights</h2>
+      <p className="eyebrow">{eyebrow || '200+ house owners'}</p>
+      <h2 id="homeowner-stories-title" className={styles.heading}>
+        {heading && heading !== 'House owner stories & construction insights' ? heading : <><em>House owner stories</em> &amp; construction insights</>}
+      </h2>
       <ul
         className={styles.reel}
         role="list"
@@ -96,7 +136,7 @@ export function HomeownerStories({videos}:{videos:StoryVideo[]}) {
         {videos.map((video, idx)=>{
           const PlatformIcon = video.platform ? platforms[video.platform] : ExternalLink;
           const card = <>
-            <Image src={video.poster} alt="" fill sizes="(max-width: 360px) 88vw, 280px" unoptimized/>
+            <StoryPoster key={video.poster} src={video.poster} title={video.title}/>
             <span className={styles.play}><Play size={20} fill="currentColor" aria-hidden="true"/></span>
             {!video.platform&&<span className={styles.caption}><strong>{video.title}</strong>{video.caption&&<small>{video.caption}</small>}</span>}
           </>;

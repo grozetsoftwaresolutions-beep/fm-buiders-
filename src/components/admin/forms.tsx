@@ -1,7 +1,9 @@
 'use client';
 import {useRouter} from 'next/navigation';
 import Link from 'next/link';
-import {useEffect,useState,type FormEvent} from 'react';
+import {useEffect,useRef,useState,type FormEvent} from 'react';
+import {mediaSrc} from '@/lib/paths';
+import {CLIENT_SAMPLE_PROJECTS,sampleProjectPhotos} from '@/lib/sample-project-photos';
 import {post} from '@/components/forms';
 import {ReportView} from '@/components/calculator';
 import {ExtraRates,paise} from './extra-rates';
@@ -74,13 +76,82 @@ export function ContentEditor({kind,entry,initial,canPublish,categories,assets}:
   const [target,setTarget]=useState(entry);
   const [dirty,setDirty]=useState(false);
   const [preview,setPreview]=useState(false);
+  const [availableAssets,setAvailableAssets]=useState(assets);
+  const [photoBusy,setPhotoBusy]=useState(false);
+  const [photoMsg,setPhotoMsg]=useState('');
+  const [photoErr,setPhotoErr]=useState(false);
+  const [photoAlt,setPhotoAlt]=useState('');
+  const photoFileRef=useRef<HTMLInputElement>(null);
   useDirty(dirty);
   function update<K extends keyof Content>(key:K,change:Content[K]){setValue(v=>({...v,[key]:change}));setDirty(true);}
-  async function save(action:'save'|'publish'|'unpublish'|'archive'){
-    if((action==='publish'||action==='archive'||action==='unpublish')&&!window.confirm(action==='publish'?'Publish this version on the public site?':action==='archive'?'Archive this record and remove it from the public site?':'Remove this record from the public site?'))return;
-    const reply=await cmd.send({kind,slug,action,data:value,id:target?.id,revision:target?.revision},action==='save'?'Draft saved.':action==='publish'?'Published.':action==='archive'?'Archived.':'Unpublished.');
-    if(reply){setDirty(false);setTarget({slug,id:reply.id,revision:reply.revision,published:action==='publish'||(action==='save'&&!!target?.published)});if(!target)router.replace('/admin/content/'+kind+'/'+reply.id);}
+  const maxImages=kind==='project'?4:30;
+  const projectLimitReached=kind==='project'&&value.images.length>=maxImages;
+  async function uploadAndAttach(){
+    if(projectLimitReached){setPhotoErr(true);setPhotoMsg('Maximum 4 photos allowed per project. Replace or remove one first.');return;}
+    const file=photoFileRef.current?.files?.[0];
+    if(!file){setPhotoErr(true);setPhotoMsg('Choose an image file first.');return;}
+    const alt=(photoAlt.trim()||value.title.trim()||'Project photo').slice(0,180);
+    const fd=new FormData();
+    fd.append('file',file);
+    fd.append('alt',alt);
+    fd.append('caption',alt);
+    fd.append('rights','FM Builders project photo');
+    setPhotoBusy(true);setPhotoErr(false);setPhotoMsg('');
+    try{
+      const up=await fetch('/api/admin/upload',{method:'POST',body:fd});
+      const upData=await up.json().catch(()=>({}));
+      if(!up.ok||!upData.id){setPhotoErr(true);setPhotoMsg(upData.error||'Photo upload failed.');return;}
+      if(canPublish){
+        await fetch('/api/admin/media',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:upData.id,action:'approve'})});
+      }
+      setAvailableAssets(prev=>[{id:upData.id,alt},...prev]);
+      if(!value.images.includes(upData.id))update('images',[...value.images,upData.id]);
+      setPhotoAlt('');
+      if(photoFileRef.current)photoFileRef.current.value='';
+      setPhotoMsg('Photo uploaded and attached. Save or Publish to apply.');
+    }catch{setPhotoErr(true);setPhotoMsg('Photo upload failed.');}
+    finally{setPhotoBusy(false);}
   }
+  async function replacePhoto(targetId:string,file:File){
+    setPhotoBusy(true);setPhotoMsg('');setPhotoErr(false);
+    try{
+      const form=new FormData();
+      form.append('file',file);
+      form.append('alt',(photoAlt||value.title||'Project photo').trim().slice(0,180));
+      form.append('caption',(value.summary||value.title||'Project photo').trim().slice(0,300)||'Project photo');
+      form.append('rights','FM Builders owned project photo');
+      const res=await fetch('/api/admin/upload',{method:'POST',body:form});
+      const upData=(await res.json().catch(()=>({}))) as {id?:string;error?:string};
+      if(!res.ok||!upData.id){setPhotoErr(true);setPhotoMsg(upData.error||'Could not upload replacement photo.');return;}
+      if(canPublish){
+        await fetch('/api/admin/media',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:upData.id,action:'approve'})});
+      }
+      setAvailableAssets(prev=>prev.some(a=>a.id===upData.id)?prev:[{id:upData.id!,alt:value.title||'Project photo'},...prev]);
+      update('images',value.images.map(x=>x===targetId?upData.id!:x));
+      setPhotoMsg('Photo replaced. Click Save & Publish to apply.');
+    }catch{setPhotoErr(true);setPhotoMsg('Photo replacement failed.');}
+    finally{setPhotoBusy(false);}
+  }
+  async function save(action:'save'|'publish'|'unpublish'|'archive',autoApprove=false){
+    if((action==='archive'||action==='unpublish')&&!window.confirm(action==='archive'?'Delete this project and remove it from the public site?':'Remove this record from the public site?'))return;
+    if(action==='publish'&&!autoApprove&&!window.confirm('Publish this version on the public site?'))return;
+    const payloadData=autoApprove?{...value,approved:true,images:kind==='project'?value.images.slice(0,4):value.images}:value;
+    const reply=await cmd.send({kind,slug,action,data:payloadData,id:target?.id,revision:target?.revision},action==='save'?'Draft saved.':action==='publish'?'Saved and published.':action==='archive'?'Deleted.':'Unpublished.');
+    if(reply){
+      setDirty(false);
+      if(action==='archive'&&kind==='project'){router.push('/admin/projects');router.refresh();return;}
+      setTarget({slug,id:reply.id,revision:reply.revision,published:action==='publish'||(action==='save'&&!!target?.published)});
+      if(!target)router.replace('/admin/content/'+kind+'/'+reply.id);
+    }
+  }
+  const allSampleProjects=[...CLIENT_SAMPLE_PROJECTS.COMPLETED,...CLIENT_SAMPLE_PROJECTS.ONGOING,...CLIENT_SAMPLE_PROJECTS.PLANNED];
+  const sampleMatch=kind==='project'?(sampleProjectPhotos[slug]??(()=>{
+    const slugByTitle=value.title.toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+    if(sampleProjectPhotos[slugByTitle])return sampleProjectPhotos[slugByTitle];
+    const m=allSampleProjects.find(p=>p.title.trim().toLowerCase()===value.title.trim().toLowerCase());
+    return m?{src:m.coverSrc,alt:m.coverAlt,gallery:[{src:m.coverSrc,alt:m.coverAlt,caption:m.title}]}:undefined;
+  })()):undefined;
+  const sampleGallery=sampleMatch?.gallery?.length?sampleMatch.gallery.slice(0,4):sampleMatch?[{src:sampleMatch.src,alt:sampleMatch.alt,caption:value.title}]:[];
   return <div className="form-stack">
     {cmd.status}
     <div className="form-grid">
@@ -94,13 +165,15 @@ export function ContentEditor({kind,entry,initial,canPublish,categories,assets}:
       {kind==='job'&&<label>Closing date<input type="date" value={value.closing} onChange={e=>update('closing',e.target.value)}/></label>}
       {kind==='project'&&<><label>Project status<select value={value.status} onChange={e=>update('status',e.target.value as Content['status'])}><option>ONGOING</option><option>COMPLETED</option><option>PLANNED</option></select></label>
         <label>Plot area with unit<input value={value.plot} onChange={e=>update('plot',e.target.value)}/></label>
-        <label>Built-up area with unit<input value={value.built} onChange={e=>update('built',e.target.value)}/></label></>}
+        <label>Built-up area with unit<input value={value.built} onChange={e=>update('built',e.target.value)}/></label>
+        <label className="check"><input type="checkbox" checked={value.showOnHome??true} onChange={e=>update('showOnHome',e.target.checked)}/>Visible on Home page (Our construction projects)</label></>}
     </div>}
     {kind==='post'&&<div className="form-grid"><label>Author<input value={value.author} onChange={e=>update('author',e.target.value)}/></label><label>Category<select value={value.category} onChange={e=>update('category',e.target.value)}><option value="">No category</option>{categories.map(c=><option value={c.slug} key={c.slug}>{c.title}</option>)}</select></label></div>}
     {(['testimonial','project'].includes(kind)||(kind==='service'&&['elevation-design','renovation-repairs'].includes(slug)))&&<label>Private publication permission reference<input value={value.consent} onChange={e=>update('consent',e.target.value)} maxLength={200}/></label>}
     {kind==='faq'&&<label>Where to show this FAQ (comma-separated page slugs)<input value={value.contexts.join(', ')} onChange={e=>update('contexts',e.target.value.split(','))} onBlur={e=>update('contexts',list(e.target.value))}/></label>}
     {kind==='legal'&&<label>Policy version<input value={value.policyVersion} onChange={e=>update('policyVersion',e.target.value)} maxLength={40}/></label>}
     <label>{kind==='testimonial'?'Homeowner video HTTPS link (optional)':'Source or video HTTPS link (optional)'}<input type="url" value={value.link} onChange={e=>update('link',e.target.value)}/></label>
+    {kind==='testimonial'&&<label>Platform logo<select value={value.platform??''} onChange={e=>update('platform',(e.target.value||undefined) as Content['platform'])}><option value="">Auto-detect from link</option><option value="YouTube">YouTube</option><option value="Instagram">Instagram</option><option value="Facebook">Facebook</option></select></label>}
     {kind==='testimonial'&&<p className="muted">Publish a testimonial with a video link to add it to the homepage video section. Use the first approved photo as the cover.</p>}
     <div className="form-grid"><label>Display order<input type="number" min="0" value={value.order} onChange={e=>update('order',e.target.valueAsNumber)}/></label><label>Search title<input value={value.seoTitle} onChange={e=>update('seoTitle',e.target.value)} maxLength={90}/></label></div>
     <label>Search description<textarea value={value.seoDescription} onChange={e=>update('seoDescription',e.target.value)} maxLength={180}/></label>
@@ -111,16 +184,56 @@ export function ContentEditor({kind,entry,initial,canPublish,categories,assets}:
       </div>)}
       <button className="button button-outline" onClick={()=>update('blocks',[...value.blocks,{heading:'',body:''}])}>Add section</button>
     </fieldset>
-    {assets.length>0&&<fieldset><legend>Approved photos</legend><label>Add to gallery<select value="" onChange={e=>{if(e.target.value&&!value.images.includes(e.target.value))update('images',[...value.images,e.target.value]);}}><option value="">Choose an image</option>{assets.map(a=><option key={a.id} value={a.id}>{a.alt}</option>)}</select></label>
-      <ol>{value.images.map((id,i)=><li key={id}>{assets.find(a=>a.id===id)?.alt||id} <button className="text-button" disabled={i===0} onClick={()=>{const next=[...value.images];[next[i-1],next[i]]=[next[i],next[i-1]];update('images',next);}}>Move up</button> <button className="text-button" onClick={()=>update('images',value.images.filter(x=>x!==id))}>Remove</button></li>)}</ol>
-    </fieldset>}
+    <fieldset><legend>{kind==='project'?`Project Photos (Max 4 — 1st photo is Thumbnail · ${value.images.length}/4)`:'Photos & thumbnail'}</legend>
+      <div className="panel form-stack">
+        {photoMsg&&<p className={'notice '+(photoErr?'error':'')} role={photoErr?'alert':'status'}>{photoMsg}</p>}
+        <div className="form-grid">
+          <label>Upload photo (JPEG, PNG, WebP, AVIF)<input ref={photoFileRef} type="file" accept=".jpg,.jpeg,.png,.webp,.avif" disabled={projectLimitReached}/></label>
+          <label>Photo description / alt text<input value={photoAlt} onChange={e=>setPhotoAlt(e.target.value)} placeholder={value.title||'e.g. Front elevation view'} maxLength={180} disabled={projectLimitReached}/></label>
+        </div>
+        <div className="actions"><button type="button" className="button button-outline" disabled={photoBusy||projectLimitReached} onClick={()=>void uploadAndAttach()}>{photoBusy?'Uploading…':projectLimitReached?'Max 4 photos reached':'Upload & Attach Photo'}</button></div>
+      </div>
+      {availableAssets.length>0&&!projectLimitReached&&<label>Or pick from existing approved photos<select value="" onChange={e=>{if(e.target.value&&!value.images.includes(e.target.value)&&value.images.length<maxImages)update('images',[...value.images,e.target.value]);}}><option value="">Choose an image</option>{availableAssets.map(a=><option key={a.id} value={a.id}>{a.alt}</option>)}</select></label>}
+      {value.images.length>0?<div className="record-list">{value.images.slice(0,maxImages).map((id,i)=><article className="record" key={id} style={{alignItems:'center',flexWrap:'wrap',gap:'12px'}}>
+        <div style={{display:'flex',alignItems:'center',gap:'12px'}}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={mediaSrc(id,480)} alt={availableAssets.find(a=>a.id===id)?.alt||value.title} width={96} height={64} style={{width:'96px',height:'64px',objectFit:'cover',borderRadius:'8px',flexShrink:0}}/>
+          <div><strong>{i===0?'Thumbnail (1st Photo)':'Photo #'+(i+1)}</strong><p>{availableAssets.find(a=>a.id===id)?.alt||id}</p></div>
+        </div>
+        <div className="actions" style={{flexWrap:'wrap'}}>
+          <label className="button button-outline button-small" style={{cursor:'pointer',margin:0}}>
+            Replace photo
+            <input type="file" accept=".jpg,.jpeg,.png,.webp,.avif" style={{display:'none'}} disabled={photoBusy} onChange={e=>{const f=e.target.files?.[0];if(f)void replacePhoto(id,f);e.target.value='';}}/>
+          </label>
+          {i>0&&<button type="button" className="button button-outline button-small" onClick={()=>{const next=[id,...value.images.filter(x=>x!==id)];update('images',next);}}>Make 1st (Thumbnail)</button>}
+          {i>0&&<button type="button" className="button button-outline button-small" onClick={()=>{const next=[...value.images];[next[i-1],next[i]]=[next[i],next[i-1]];update('images',next);}}>Move up</button>}
+          {i<value.images.length-1&&<button type="button" className="button button-outline button-small" onClick={()=>{const next=[...value.images];[next[i+1],next[i]]=[next[i],next[i+1]];update('images',next);}}>Move down</button>}
+          <button type="button" className="text-button" onClick={()=>{if(window.confirm('Remove this photo from the project?'))update('images',value.images.filter(x=>x!==id));}}>Remove</button>
+        </div>
+      </article>)}</div>:sampleGallery.length>0?<div className="record-list">{sampleGallery.map((g,i)=><article className="record" key={`${g.src}-${i}`} style={{alignItems:'center',flexWrap:'wrap',gap:'12px'}}>
+        <div style={{display:'flex',alignItems:'center',gap:'12px'}}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={g.src} alt={g.alt} width={96} height={64} style={{width:'96px',height:'64px',objectFit:'cover',borderRadius:'8px',flexShrink:0}}/>
+          <div><strong>{i===0?'Thumbnail (1st Photo)':'Photo #'+(i+1)}</strong><p className="muted">{g.caption||g.alt}</p></div>
+        </div>
+        <span className="muted" style={{fontSize:'0.82rem'}}>Default photo · Upload above to customize</span>
+      </article>)}</div>:<p className="muted">No photos attached yet. Upload up to 4 photos above (1st photo becomes the thumbnail).</p>}
+    </fieldset>
     {kind==='service'&&['elevation-design','renovation-repairs'].includes(slug)&&<label className="check"><input type="checkbox" checked={value.compareImages} onChange={e=>update('compareImages',e.target.checked)}/>Use the first two approved images as an earlier and later view</label>}
-    <label className="check"><input type="checkbox" checked={value.approved} onChange={e=>update('approved',e.target.checked)}/>Content and permissions reviewed for public use</label>
-    <div className="actions"><button className="button" disabled={cmd.busy} onClick={()=>void save('save')}>Save draft</button>
-      <button className="button button-outline" type="button" onClick={()=>setPreview(x=>!x)} aria-expanded={preview}>Preview content</button>
-      {canPublish&&<button className="button button-outline" disabled={cmd.busy} onClick={()=>void save('publish')}>Publish</button>}
-      {canPublish&&target?.published&&<button className="text-button" disabled={cmd.busy} onClick={()=>void save('unpublish')}>Unpublish</button>}
-      {canPublish&&target&&<button className="text-button" disabled={cmd.busy} onClick={()=>void save('archive')}>Archive</button>}</div>
+    {kind==='project'?<>
+      <div className="actions">
+        <button className="button" type="button" disabled={cmd.busy} onClick={()=>void save(canPublish?'publish':'save',true)}>{canPublish?'Save & Publish':'Save Project'}</button>
+        <button className="button button-outline" type="button" onClick={()=>setPreview(x=>!x)} aria-expanded={preview}>Preview content</button>
+        {canPublish&&target&&<button className="button button-outline" type="button" disabled={cmd.busy} onClick={()=>void save('archive')}>Delete Project</button>}
+      </div>
+    </>:<>
+      <label className="check"><input type="checkbox" checked={value.approved} onChange={e=>update('approved',e.target.checked)}/>Content and permissions reviewed for public use</label>
+      <div className="actions"><button className="button" disabled={cmd.busy} onClick={()=>void save('save')}>Save draft</button>
+        <button className="button button-outline" type="button" onClick={()=>setPreview(x=>!x)} aria-expanded={preview}>Preview content</button>
+        {canPublish&&<button className="button button-outline" disabled={cmd.busy} onClick={()=>void save('publish')}>Publish</button>}
+        {canPublish&&target?.published&&<button className="text-button" disabled={cmd.busy} onClick={()=>void save('unpublish')}>Unpublish</button>}
+        {canPublish&&target&&<button className="text-button" disabled={cmd.busy} onClick={()=>void save('archive')}>Archive</button>}</div>
+    </>}
     {preview&&<div className="panel"><h2>{value.title}</h2><p>{value.summary}</p>{value.blocks.map((b,i)=><section key={i}><h3>{b.heading}</h3><p>{b.body}</p></section>)}</div>}
   </div>;
 }
@@ -338,3 +451,60 @@ export function TeamEditor({accounts}:{accounts:{id:string;email:string;role:Rol
   </form>)}</div>;
 }
 export const entryTypes=kinds.filter(k=>k!=='company');
+
+export function ProjectDeleteButton({
+  id,
+  slug,
+  revision,
+  title,
+  data,
+  projectsPage,
+}: {
+  id?: string;
+  slug: string;
+  revision?: number;
+  title: string;
+  data: Content;
+  projectsPage?: { id: string; revision: number; data: Content };
+}) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+
+  async function handleDelete() {
+    if (!window.confirm(`Delete project "${title}"?`)) return;
+    setBusy(true);
+    try {
+      if (id && revision !== undefined) {
+        await post('/api/admin/content', { kind: 'project', slug, action: 'archive', id, revision, data });
+      } else {
+        const prevBlocks = projectsPage?.data.blocks ?? [];
+        const marker = `delproj::${title}`;
+        const nextBlocks = prevBlocks.some((b) => b.heading === marker)
+          ? prevBlocks
+          : [...prevBlocks, { heading: marker, body: '' }];
+        await post('/api/admin/content', {
+          kind: 'page',
+          slug: 'projects',
+          action: 'publish',
+          ...(projectsPage ? { id: projectsPage.id, revision: projectsPage.revision } : {}),
+          data: {
+            ...(projectsPage?.data ?? {}),
+            title: projectsPage?.data.title || 'Projects',
+            summary: projectsPage?.data.summary || '',
+            blocks: nextBlocks,
+            approved: true,
+          },
+        });
+      }
+      router.refresh();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <button type="button" className="button button-outline button-small" disabled={busy} onClick={() => void handleDelete()}>
+      {busy ? 'Deleting…' : 'Delete'}
+    </button>
+  );
+}
