@@ -483,16 +483,31 @@ export function EstimationPageEditor({
               </label>
               <label>
                 Rate (₹ per unit)
-                <input
-                  type="number"
-                  min={0}
-                  disabled={Boolean(ex.useTierRate) || ex.free}
-                  value={ex.ratePaise !== null ? Math.round(ex.ratePaise / 100) : ''}
-                  placeholder={ex.useTierRate ? 'Uses package rate' : '0'}
-                  onChange={(e) =>
-                    updateExtra(i, { ratePaise: Math.max(0, Math.round(e.target.valueAsNumber || 0)) * 100 })
-                  }
-                />
+                <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                  <input
+                    type="number"
+                    min={0}
+                    disabled={Boolean(ex.useTierRate) || ex.free}
+                    value={ex.ratePaise !== null ? Math.round(ex.ratePaise / 100) : ''}
+                    placeholder={ex.useTierRate ? 'Uses package rate' : 'Custom quote (no fixed price)'}
+                    onChange={(e) => {
+                      const raw = e.target.value.trim();
+                      updateExtra(i, {
+                        ratePaise: raw === '' ? null : Math.max(0, Math.round(Number(raw) || 0)) * 100,
+                      });
+                    }}
+                  />
+                  {!ex.useTierRate && !ex.free && ex.ratePaise !== null && (
+                    <button
+                      type="button"
+                      className="text-button"
+                      style={{ whiteSpace: 'nowrap' }}
+                      onClick={() => updateExtra(i, { ratePaise: null })}
+                    >
+                      Remove price
+                    </button>
+                  )}
+                </div>
               </label>
               <label>
                 Minimum Quantity
@@ -513,7 +528,12 @@ export function EstimationPageEditor({
                   <input
                     type="checkbox"
                     checked={Boolean(ex.useTierRate)}
-                    onChange={(e) => updateExtra(i, { useTierRate: e.target.checked, ratePaise: e.target.checked ? null : 250_000 })}
+                    onChange={(e) =>
+                      updateExtra(i, {
+                        useTierRate: e.target.checked,
+                        ratePaise: e.target.checked ? null : ex.ratePaise ?? (ex.id === 'staircase-headroom' ? 220_000 : 250_000),
+                      })
+                    }
                   />
                   <span>Use selected package rate</span>
                 </label>

@@ -13,7 +13,7 @@ import pkgStyles from './calculator-packages.module.css';
 import './calculator-page.css';
 import {ReportView} from './calculator';
 
-const OWNER_WHATSAPP='919791466531';
+const OWNER_WHATSAPP='919566305001';
 const plotPresets=[600,800,1200,1500,2000,2400];
 const floorPresets=[600,800,1200,1500,2000,2500];
 const stageIcons=[House,Layers3,Package,SlidersHorizontal,UserRound];

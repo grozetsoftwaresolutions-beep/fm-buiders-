@@ -87,28 +87,44 @@ export function ContentEditor({kind,entry,initial,canPublish,categories,assets}:
   const maxImages=kind==='project'?4:30;
   const projectLimitReached=kind==='project'&&value.images.length>=maxImages;
   async function uploadAndAttach(){
-    if(projectLimitReached){setPhotoErr(true);setPhotoMsg('Maximum 4 photos allowed per project. Replace or remove one first.');return;}
-    const file=photoFileRef.current?.files?.[0];
-    if(!file){setPhotoErr(true);setPhotoMsg('Choose an image file first.');return;}
-    const alt=(photoAlt.trim()||value.title.trim()||'Project photo').slice(0,180);
-    const fd=new FormData();
-    fd.append('file',file);
-    fd.append('alt',alt);
-    fd.append('caption',alt);
-    fd.append('rights','FM Builders project photo');
+    if(projectLimitReached){setPhotoErr(true);setPhotoMsg('Maximum 4 photos allowed per project. Replace or delete one first.');return;}
+    const files=Array.from(photoFileRef.current?.files??[]);
+    if(!files.length){setPhotoErr(true);setPhotoMsg('Choose image file(s) first.');return;}
+    const remaining=maxImages-value.images.length;
+    if(kind==='project'&&files.length>remaining){
+      setPhotoErr(true);
+      setPhotoMsg(`You can select up to ${remaining} more photo${remaining===1?'':'s'} (max 4 per project).`);
+      return;
+    }
+    const baseAlt=(photoAlt.trim()||value.title.trim()||'Project photo').slice(0,180);
     setPhotoBusy(true);setPhotoErr(false);setPhotoMsg('');
     try{
-      const up=await fetch('/api/admin/upload',{method:'POST',body:fd});
-      const upData=await up.json().catch(()=>({}));
-      if(!up.ok||!upData.id){setPhotoErr(true);setPhotoMsg(upData.error||'Photo upload failed.');return;}
-      if(canPublish){
-        await fetch('/api/admin/media',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:upData.id,action:'approve'})});
+      const newIds:string[]=[];
+      const newAssets:{id:string;alt:string}[]=[];
+      for(let idx=0;idx<files.length;idx++){
+        const file=files[idx];
+        const alt=files.length>1?`${baseAlt} (${idx+1})`.slice(0,180):baseAlt;
+        const fd=new FormData();
+        fd.append('file',file);
+        fd.append('alt',alt);
+        fd.append('caption',alt);
+        fd.append('rights','FM Builders project photo');
+        const up=await fetch('/api/admin/upload',{method:'POST',body:fd});
+        const upData=await up.json().catch(()=>({}));
+        if(!up.ok||!upData.id){setPhotoErr(true);setPhotoMsg(upData.error||'Photo upload failed.');return;}
+        if(canPublish){
+          await fetch('/api/admin/media',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:upData.id,action:'approve'})});
+        }
+        newIds.push(upData.id);
+        newAssets.push({id:upData.id,alt});
       }
-      setAvailableAssets(prev=>[{id:upData.id,alt},...prev]);
-      if(!value.images.includes(upData.id))update('images',[...value.images,upData.id]);
+      setAvailableAssets(prev=>[...newAssets,...prev]);
+      const merged=[...value.images];
+      for(const id of newIds){if(!merged.includes(id))merged.push(id);}
+      update('images',merged.slice(0,maxImages));
       setPhotoAlt('');
       if(photoFileRef.current)photoFileRef.current.value='';
-      setPhotoMsg('Photo uploaded and attached. Save or Publish to apply.');
+      setPhotoMsg(`${newIds.length} photo${newIds.length===1?'':'s'} uploaded and attached. Click Save & Publish to apply.`);
     }catch{setPhotoErr(true);setPhotoMsg('Photo upload failed.');}
     finally{setPhotoBusy(false);}
   }
@@ -151,7 +167,9 @@ export function ContentEditor({kind,entry,initial,canPublish,categories,assets}:
     const m=allSampleProjects.find(p=>p.title.trim().toLowerCase()===value.title.trim().toLowerCase());
     return m?{src:m.coverSrc,alt:m.coverAlt,gallery:[{src:m.coverSrc,alt:m.coverAlt,caption:m.title}]}:undefined;
   })()):undefined;
-  const sampleGallery=sampleMatch?.gallery?.length?sampleMatch.gallery.slice(0,4):sampleMatch?[{src:sampleMatch.src,alt:sampleMatch.alt,caption:value.title}]:[];
+  const rawSampleGallery=sampleMatch?.gallery?.length?sampleMatch.gallery.slice(0,4):sampleMatch?[{src:sampleMatch.src,alt:sampleMatch.alt,caption:value.title}]:[];
+  const hiddenSampleSet=new Set(value.hiddenSamplePhotos??[]);
+  const sampleGallery=rawSampleGallery.filter(g=>!hiddenSampleSet.has(g.src));
   return <div className="form-stack">
     {cmd.status}
     <div className="form-grid">
@@ -188,7 +206,7 @@ export function ContentEditor({kind,entry,initial,canPublish,categories,assets}:
       <div className="panel form-stack">
         {photoMsg&&<p className={'notice '+(photoErr?'error':'')} role={photoErr?'alert':'status'}>{photoMsg}</p>}
         <div className="form-grid">
-          <label>Upload photo (JPEG, PNG, WebP, AVIF)<input ref={photoFileRef} type="file" accept=".jpg,.jpeg,.png,.webp,.avif" disabled={projectLimitReached}/></label>
+          <label>{kind==='project'?'Upload photos (up to 4 max — JPEG, PNG, WebP, AVIF)':'Upload photo (JPEG, PNG, WebP, AVIF)'}<input ref={photoFileRef} type="file" accept=".jpg,.jpeg,.png,.webp,.avif" multiple={kind==='project'} disabled={projectLimitReached}/></label>
           <label>Photo description / alt text<input value={photoAlt} onChange={e=>setPhotoAlt(e.target.value)} placeholder={value.title||'e.g. Front elevation view'} maxLength={180} disabled={projectLimitReached}/></label>
         </div>
         <div className="actions"><button type="button" className="button button-outline" disabled={photoBusy||projectLimitReached} onClick={()=>void uploadAndAttach()}>{photoBusy?'Uploading…':projectLimitReached?'Max 4 photos reached':'Upload & Attach Photo'}</button></div>
@@ -208,7 +226,7 @@ export function ContentEditor({kind,entry,initial,canPublish,categories,assets}:
           {i>0&&<button type="button" className="button button-outline button-small" onClick={()=>{const next=[id,...value.images.filter(x=>x!==id)];update('images',next);}}>Make 1st (Thumbnail)</button>}
           {i>0&&<button type="button" className="button button-outline button-small" onClick={()=>{const next=[...value.images];[next[i-1],next[i]]=[next[i],next[i-1]];update('images',next);}}>Move up</button>}
           {i<value.images.length-1&&<button type="button" className="button button-outline button-small" onClick={()=>{const next=[...value.images];[next[i+1],next[i]]=[next[i],next[i+1]];update('images',next);}}>Move down</button>}
-          <button type="button" className="text-button" onClick={()=>{if(window.confirm('Remove this photo from the project?'))update('images',value.images.filter(x=>x!==id));}}>Remove</button>
+          <button type="button" className="text-button" onClick={()=>{if(window.confirm('Delete this photo from the project?'))update('images',value.images.filter(x=>x!==id));}}>Delete</button>
         </div>
       </article>)}</div>:sampleGallery.length>0?<div className="record-list">{sampleGallery.map((g,i)=><article className="record" key={`${g.src}-${i}`} style={{alignItems:'center',flexWrap:'wrap',gap:'12px'}}>
         <div style={{display:'flex',alignItems:'center',gap:'12px'}}>
@@ -216,7 +234,10 @@ export function ContentEditor({kind,entry,initial,canPublish,categories,assets}:
           <img src={g.src} alt={g.alt} width={96} height={64} style={{width:'96px',height:'64px',objectFit:'cover',borderRadius:'8px',flexShrink:0}}/>
           <div><strong>{i===0?'Thumbnail (1st Photo)':'Photo #'+(i+1)}</strong><p className="muted">{g.caption||g.alt}</p></div>
         </div>
-        <span className="muted" style={{fontSize:'0.82rem'}}>Default photo · Upload above to customize</span>
+        <div className="actions">
+          <span className="muted" style={{fontSize:'0.82rem'}}>Default photo</span>
+          <button type="button" className="text-button" onClick={()=>{if(window.confirm('Delete this photo from the project?'))update('hiddenSamplePhotos',[...(value.hiddenSamplePhotos??[]),g.src]);}}>Delete</button>
+        </div>
       </article>)}</div>:<p className="muted">No photos attached yet. Upload up to 4 photos above (1st photo becomes the thumbnail).</p>}
     </fieldset>
     {kind==='service'&&['elevation-design','renovation-repairs'].includes(slug)&&<label className="check"><input type="checkbox" checked={value.compareImages} onChange={e=>update('compareImages',e.target.checked)}/>Use the first two approved images as an earlier and later view</label>}

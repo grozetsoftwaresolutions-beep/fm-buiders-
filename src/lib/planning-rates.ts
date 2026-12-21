@@ -76,7 +76,7 @@ export const residentialPlanningRates = catalogSchema.parse({
     tax:{mode:'unknown',bps:0},
   })),
   extras:[
-    {id:'staircase-headroom',name:'Headroom (200 sq ft)',unit:'sqft',area:'headroom',min:'200',max:'200',useTierRate:true,ratePaise:null,description:'Adds 200 sq ft to the total built-up area at the selected package rate.'},
+    {id:'staircase-headroom',name:'Headroom (200 sq ft)',unit:'sqft',area:'headroom',min:'200',max:'200',useTierRate:false,ratePaise:220_000,description:'Adds 200 sq ft to the total built-up area at the configured headroom rate.'},
     {id:'overhead-tank',name:'Concrete Tank',unit:'litre',min:'500',max:'1000000',ratePaise:5_500,description:'RCC overhead water tank (approx. ₹55 per litre).'},
     {id:'underground-sump',name:'Sump',unit:'litre',min:'1000',max:'1000000',ratePaise:4_000,description:'RCC underground water storage sump (approx. ₹40 per litre).'},
     {id:'septic-tank',name:'Septic Tank',unit:'litre',min:'1000',max:'1000000',ratePaise:3_500,description:'RCC / brick masonry septic tank (approx. ₹35 per litre).'},

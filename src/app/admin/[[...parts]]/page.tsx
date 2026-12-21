@@ -129,7 +129,6 @@ async function RateScreen({user,id,q}:{user:Actor;id?:string;q:Query}){
       WHERE rv.family=${family} ORDER BY rv.created_at DESC LIMIT 50`,
   ]);
   return <><Heading title="Construction Calculator Rates" summary="Publish approved rate versions. Historical estimates retain the rate used when they were created."/>
-    <nav className="actions" aria-label="Package family">{families.map(f=><Link key={f} className="button button-outline button-small" href={'/admin/calculator/rates?family='+f} aria-current={family===f?'page':undefined}>{f}</Link>)}</nav>
     <section className="panel"><h2>Effective {family} rates</h2>{active?<><p>Version <span className="wrap-word">{active.id}</span> · Effective {date(active.effective_at)}</p>
       <ul>{active.config.tiers.map(t=><li key={t.id}>{t.name} · {t.ratePaise===null?'Custom quote':inr(t.ratePaise)+(t.unit==='area'?' per sq.ft':' fixed')}</li>)}</ul></>:<p>No approved version is currently effective.</p>}
       {rows.length>0&&<details><summary>Rate version history</summary><div className="record-list">{rows.map(r=><article className="record" key={r.id}><div><Link href={'/admin/calculator/rates/'+r.id}>{r.id}</Link><p>{r.suspended_at?'Suspended':r.published_at?r.scheduled?'Scheduled':'Published':'Draft'} · {date(r.effective_at)}</p></div><p>{r.email}<br/>{date(r.updated_at)}</p></article>)}</div></details>}

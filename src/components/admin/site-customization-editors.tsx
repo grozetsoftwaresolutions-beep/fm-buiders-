@@ -1002,8 +1002,8 @@ export function ContactPageEditor({
   const { busy, status, error, setStatus, setError, post } = useStatus();
   const [compPtr, setCompPtr] = useState(companyEntry);
 
-  const [phone, setPhone] = useState(companyData.phone || '+919791466531');
-  const [whatsapp, setWhatsapp] = useState(companyData.whatsapp || '+919791466531');
+  const [phone, setPhone] = useState(companyData.phone || '+919566305001');
+  const [whatsapp, setWhatsapp] = useState(companyData.whatsapp || '+919566305001');
   const [email, setEmail] = useState(companyData.email || 'fmbuilderskumbakonam@gmail.com');
   const [address, setAddress] = useState(companyData.address || '');
   const [locality, setLocality] = useState(companyData.locality || 'Kumbakonam, Tamil Nadu');
@@ -1070,11 +1070,11 @@ export function ContactPageEditor({
         <div className="form-grid">
           <label>
             Direct Phone (Call button)
-            <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+91 97914 66531" />
+            <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+91 95663 05001" />
           </label>
           <label>
             WhatsApp Number
-            <input value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="+91 97914 66531" />
+            <input value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="+91 95663 05001" />
           </label>
           <label>
             Direct Email

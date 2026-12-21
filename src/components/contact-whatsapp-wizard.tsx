@@ -55,7 +55,7 @@ export const DEFAULT_ENQUIRY_TYPES = [
   'General Enquiry',
 ] as const;
 
-const WHATSAPP_NUMBER = '919791466531';
+const WHATSAPP_NUMBER = '919566305001';
 
 export function ContactWhatsappWizard({
   initialEnquiry,
@@ -87,6 +87,7 @@ export function ContactWhatsappWizard({
   const [phone, setPhone] = useState('');
   const [sqft, setSqft] = useState('');
   const [error, setError] = useState('');
+  const [submitted, setSubmitted] = useState(false);
   const wizardRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -190,9 +191,48 @@ export function ContactWhatsappWizard({
     ];
     const url = `https://wa.me/${targetWhatsapp}?text=${encodeURIComponent(lines.join('\n'))}`;
     window.open(url, '_blank', 'noopener,noreferrer');
+    setSubmitted(true);
+  }
+
+  function handleReset() {
+    setError('');
+    setDirection('back');
+    setStep(0);
+    setSubmitted(false);
   }
 
   const slideClass = direction === 'forward' ? styles.slideForward : styles.slideBack;
+
+  if (submitted) {
+    return (
+      <div className={styles.wizard} ref={wizardRef}>
+        <div className={`${styles.thankYouBox} ${styles.slideForward}`} role="status" aria-live="polite">
+          <span className={styles.thankYouBadge} aria-hidden="true">
+            <Check size={24} />
+          </span>
+          <h3 className={styles.thankYouTitle}>Thank you for your enquiry!</h3>
+          <p className={styles.thankYouText}>
+            Your consultation details have been prepared for WhatsApp. Our engineering team will get back to you shortly.
+          </p>
+          <div className={styles.summaryBox}>
+            <div><strong>Consultation:</strong> {enquiryType}</div>
+            <div>
+              <strong>Location:</strong>{' '}
+              {town.trim() ? `${town.trim()}, ${district || districtQuery.trim()}` : district || districtQuery.trim()}, Tamil Nadu
+            </div>
+            <div><strong>Name:</strong> {name.trim()}</div>
+            <div><strong>Phone:</strong> +91 {phone.trim()}</div>
+            {sqft.trim() && <div><strong>Area:</strong> {sqft.trim()} sq.ft</div>}
+          </div>
+          <div className={styles.navRow}>
+            <button type="button" className={styles.backBtn} onClick={handleReset}>
+              Send another enquiry
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={styles.wizard} ref={wizardRef}>

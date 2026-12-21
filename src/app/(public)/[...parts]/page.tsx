@@ -2,7 +2,7 @@ import type {Metadata} from 'next';
 import Link from 'next/link';
 import Image from 'next/image';
 import {notFound,permanentRedirect} from 'next/navigation';
-import {Mail,MapPin,Phone} from 'lucide-react';
+import {ExternalLink,Mail,MapPin,Phone} from 'lucide-react';
 import {activeRate,hasEffectivePublishedRate} from '@/lib/rates';
 import {residentialPlanningRates} from '@/lib/planning-rates';
 import {families,type Family} from '@/lib/estimate';
@@ -11,7 +11,7 @@ import {services,faq,aftercare,founderTimeline,founderAffiliations} from '@/lib/
 import {legalPaths} from '@/lib/paths';
 import {origin} from '@/lib/http';
 import {resumeReady} from '@/lib/storage';
-import {Asset,Blocks,Channels,Consultation,Empty,EntryCards,Faq,PageLead,ReasonCards,ServiceCards} from '@/components/common';
+import {Asset,Blocks,Consultation,Empty,EntryCards,Faq,PageLead,ReasonCards,ServiceCards} from '@/components/common';
 import {ApplicationForm,LeadForm} from '@/components/forms';
 import {CalculatorWizard} from '@/components/calculator-wizard';
 import {PackageCompare} from '@/components/calculator';
@@ -118,8 +118,10 @@ async function DirectoryDetail({root,slug}:{root:Directory;slug:string}) {
   const data=item.published;
   const images=await publicImages(data.images);
   const fallbackPhoto=root==='projects'&&!images.length?sampleProjectPhotos[slug]:undefined;
+  const hiddenSet=new Set(data.hiddenSamplePhotos??[]);
+  const visibleFallbackGallery=fallbackPhoto?fallbackPhoto.gallery.filter(g=>!hiddenSet.has(g.src)):[];
   const related=root==='careers'?[]:(await entries(directories[root].kind,{size:4})).filter(x=>x.slug!==slug).slice(0,3);
-  const galleryNode=images.length>0?<Gallery images={images}/>:fallbackPhoto?<ProjectPhotoGrid photos={fallbackPhoto.gallery}/>:null;
+  const galleryNode=images.length>0?<Gallery images={images}/>:visibleFallbackGallery.length>0?<ProjectPhotoGrid photos={visibleFallbackGallery}/>:null;
   return <>
     <Structured data={{'@type':'BreadcrumbList',itemListElement:[['Home','/'],[baseTitles[root],'/'+root],[data.title,'/'+root+'/'+slug]].map(([name,path],i)=>({'@type':'ListItem',position:i+1,name,item:absolute(path)}))}}/>
     {root==='careers'&&openJob(item)&&<Structured data={{'@type':'JobPosting',title:data.title,description:[data.summary,...data.blocks.map(block=>block.body)].join(' '),datePosted:item.published_at.toISOString(),validThrough:data.closing,hiringOrganization:{'@type':'Organization',name:(await company()).title},jobLocation:{'@type':'Place',address:{'@type':'PostalAddress',addressLocality:data.locality,addressCountry:'IN'}}}}/>}
@@ -166,7 +168,7 @@ async function About() {
               alt={c.founder} width={1200} height={1200}/>
           </figure>}
         <div className="founder-copy">
-          <p className="eyebrow">Founder &amp; civil engineer</p>
+          <p className="eyebrow">Founder</p>
           <h2>{c.founder}</h2>
           <p>Farith Ahamed brings experience in civil engineering, site quality assurance and project delivery in India and the UAE to the work he leads at FM Builders.</p>
           <ol className="founder-timeline">
@@ -275,10 +277,10 @@ async function Contact({query}:{query:Query}) {
   const [c,item]=await Promise.all([company(),entry('page','contact')]);
   const service=services.find(s=>s.slug===read(query,'service'));
   const project=read(query,'project')?await entry('project',read(query,'project')):null;
-  const directPhone=c.phone||'+91 97914 66531';
+  const directPhone=c.phone||'+91 95663 05001';
   const directEmail=c.email||'fmbuilderskumbakonam@gmail.com';
   return <><PageLead className="contact-page-lead" title={item?.published.title||baseTitles.contact} summary={item?.published.summary||'Tell us what you’re planning and where the work will take place.'}/>
-    <section className="section" style={{paddingBlock:'28px 44px'}}><div className="wrap contact-grid"><div className="contact-side-stack"><aside className="panel contact-info-card"><h2>{c.title}</h2><p><MapPin size={15}/> {c.address||c.locality}</p><p>Serving the {c.region}</p>{c.hours&&<p>{c.hours}</p>}{c.map&&<p><a href={c.map}>Open map</a></p>}<Channels/><Blocks item={item}/></aside><aside className="panel contact-direct-card"><h3>Direct contact</h3><ul className="contact-direct-list"><li><a href={'tel:'+directPhone.replace(/\s+/g,'')} className="contact-call-btn"><Phone size={15} aria-hidden="true"/><span>Call {directPhone}</span></a></li><li><a href={'mailto:'+directEmail}><Mail size={15} aria-hidden="true"/><span>{directEmail}</span></a></li></ul></aside></div>
+    <section className="section" style={{paddingBlock:'28px 44px'}}><div className="wrap contact-grid"><div className="contact-side-stack"><aside className="panel contact-info-card"><div className="contact-office-top"><span className="contact-office-tag">Our Office</span><span className="contact-office-pin" aria-hidden="true"><MapPin size={17}/></span></div><h2>A.R.R. Road Office</h2><p className="contact-office-address">{c.address||'No. 76, A.R.R. Road (Opposite A.R.R. Wedding Hall / Mahal), Kumbakonam, Tamil Nadu'}</p><div className="contact-office-actions"><a href={c.map||'https://maps.app.goo.gl/6HMiHcu6WgWr7amp9'} target="_blank" rel="noopener noreferrer" className="contact-location-btn"><MapPin size={15} aria-hidden="true"/><span>Open location</span><ExternalLink size={14} aria-hidden="true"/></a></div><Blocks item={item}/></aside><aside className="panel contact-direct-card"><h3>Direct contact</h3><ul className="contact-direct-list"><li><a href={'tel:'+directPhone.replace(/\s+/g,'')} className="contact-call-btn"><Phone size={15} aria-hidden="true"/><span>Call {directPhone}</span></a></li><li><a href={'mailto:'+directEmail}><Mail size={15} aria-hidden="true"/><span>{directEmail}</span></a></li></ul></aside></div>
     <div className="panel"><h2>{c.quoteLabel}</h2>{project&&<p>Discuss a project like {project.published.title}.</p>}
     <ContactWhatsappWizard initialEnquiry={service?.title} projectTitle={project?.published.title} enquiryOptions={c.consultationTypes.length?c.consultationTypes:undefined} districts={c.calculatorDistricts.length?c.calculatorDistricts:undefined} whatsappNumber={c.whatsapp||c.phone||undefined}/></div></div></section></>;
 }

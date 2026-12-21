@@ -33,6 +33,7 @@ export const contentSchema = z.object({
   contexts:strings, link:url, seoTitle:z.string().max(90).default(''), seoDescription:z.string().max(180).default(''),
   policyVersion:z.string().max(40).default(''), compareImages:z.boolean().default(false),
   showOnHome:z.boolean().default(true), platform:z.enum(['YouTube','Instagram','Facebook']).optional(),
+  hiddenSamplePhotos:z.array(z.string().max(240)).max(10).default([]),
 });
 export type Content = z.infer<typeof contentSchema>;
 const normalizedPhone = z.string().trim().max(30).refine(v=>!v || Boolean(phone(v)),'Enter a valid phone number.').transform(v=>phone(v)??'').default('');

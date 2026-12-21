@@ -1,7 +1,7 @@
 import styles from './whatsapp-float.module.css';
 
 const WHATSAPP_HREF =
-  'https://wa.me/919791466531?text=' +
+  'https://wa.me/919566305001?text=' +
   encodeURIComponent(
     'Hello FM Builders, I would like to enquire about planning and constructing a project.',
   );
