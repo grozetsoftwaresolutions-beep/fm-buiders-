@@ -5,9 +5,11 @@ import Link from 'next/link';
 import {MessageCircle} from 'lucide-react';
 import {phone} from '@/lib/content-schema';
 
+const DEFAULT_WHATSAPP = '+919566305001';
+
 export function WhatsAppEstimate({recipient,company}:{recipient:string;company:string}) {
   const [error,setError]=useState('');
-  const destination=phone(recipient);
+  const destination=phone(recipient||DEFAULT_WHATSAPP)||phone(DEFAULT_WHATSAPP)!;
 
   function submit(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -26,16 +28,16 @@ export function WhatsAppEstimate({recipient,company}:{recipient:string;company:s
     setError('');
     const email=value('email'),location=value('location'),area=value('area'),notes=value('notes');
     const message=[
-      '*Free construction estimate request*',
+      '*Free Construction Estimate Request*',
       '',
-      "Hello "+company+", I'd like a free estimate for my construction project.",
+      `Hello ${company}, I'd like a free estimate for my construction project.`,
       '',
-      'Name: '+name,
-      'Phone: '+sender,
-      ...(email?['Email: '+email]:[]),
-      ...(location?['Plot location: '+location]:[]),
-      ...(area?['Plot area: '+Number(area).toLocaleString('en-IN',{maximumFractionDigits:2})+' sq.ft']:[]),
-      ...(notes?['','*Additional notes*',notes]:[]),
+      `*Name:* ${name}`,
+      `*Phone:* ${sender}`,
+      ...(email?[`*Email:* ${email}`]:[]),
+      ...(location?[`*Plot Location:* ${location}`]:[]),
+      ...(area?[`*Plot Area:* ${Number(area).toLocaleString('en-IN',{maximumFractionDigits:2})} sq.ft`]:[]),
+      ...(notes?['','*Additional Notes:*',notes]:[]),
       '',
       'Thank you!',
     ].join('\n');

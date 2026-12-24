@@ -70,7 +70,7 @@ export default async function Home() {
         <div className="quick-estimate-card">
           <h2 id="quick-estimate-title">Get a free estimate</h2>
           <p>Share your project details for a no-obligation estimate.</p>
-          <WhatsAppEstimate recipient={c.whatsapp} company={c.title}/>
+          <WhatsAppEstimate recipient={c.whatsapp||c.phone||'+919566305001'} company={c.title}/>
         </div>
       </div>
     </section>
