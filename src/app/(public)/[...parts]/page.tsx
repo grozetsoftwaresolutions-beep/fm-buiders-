@@ -207,6 +207,20 @@ async function About() {
         {logo&&<Image className="affiliation-logo" src={'/images/affiliations/'+logo+'.webp'} alt="" width={78} height={36} unoptimized/>}
       </li>)}</ul>
     </div></section>
+    <section className="section section-sky about-office-section" aria-labelledby="about-office-title"><div className="wrap">
+      <p className="eyebrow">Our office</p>
+      <h2 id="about-office-title">Inside our Kumbakonam studio &amp; office</h2>
+      <div className="about-office-grid">
+        <figure className="about-office-photo">
+          <Image src="/images/office-interior-1.webp" alt="FM Builders Kumbakonam office reception and client lounge"
+            width={1448} height={1086} sizes="(max-width: 720px) 46vw, 45vw"/>
+        </figure>
+        <figure className="about-office-photo">
+          <Image src="/images/office-interior-2.webp" alt="FM Builders Kumbakonam office reception desk and awards showcase"
+            width={1280} height={960} sizes="(max-width: 720px) 46vw, 45vw"/>
+        </figure>
+      </div>
+    </div></section>
     <Consultation/>
   </>;
 }
@@ -280,7 +294,7 @@ async function Contact({query}:{query:Query}) {
   const directPhone=c.phone||'+91 95663 05001';
   const directEmail=c.email||'fmbuilderskumbakonam@gmail.com';
   return <><PageLead className="contact-page-lead" title={item?.published.title||baseTitles.contact} summary={item?.published.summary||'Tell us what you’re planning and where the work will take place.'}/>
-    <section className="section" style={{paddingBlock:'28px 44px'}}><div className="wrap contact-grid"><div className="contact-side-stack"><aside className="panel contact-info-card"><div className="contact-office-top"><span className="contact-office-tag">Our Office</span><span className="contact-office-pin" aria-hidden="true"><MapPin size={17}/></span></div><h2>A.R.R. Road Office</h2><p className="contact-office-address">{c.address||'No. 76, A.R.R. Road (Opposite A.R.R. Wedding Hall / Mahal), Kumbakonam, Tamil Nadu'}</p><div className="contact-office-actions"><a href={c.map||'https://maps.app.goo.gl/6HMiHcu6WgWr7amp9'} target="_blank" rel="noopener noreferrer" className="contact-location-btn"><MapPin size={15} aria-hidden="true"/><span>Open location</span><ExternalLink size={14} aria-hidden="true"/></a></div><Blocks item={item}/></aside><aside className="panel contact-direct-card"><h3>Direct contact</h3><ul className="contact-direct-list"><li><a href={'tel:'+directPhone.replace(/\s+/g,'')} className="contact-call-btn"><Phone size={15} aria-hidden="true"/><span>Call {directPhone}</span></a></li><li><a href={'mailto:'+directEmail}><Mail size={15} aria-hidden="true"/><span>{directEmail}</span></a></li></ul></aside></div>
+    <section className="section" style={{paddingBlock:'28px 44px'}}><div className="wrap contact-grid"><div className="contact-side-stack"><aside className="panel contact-info-card"><div className="contact-office-top"><span className="contact-office-tag">Our Office</span><span className="contact-office-pin" aria-hidden="true"><MapPin size={17}/></span></div><h2>A.R.R. Road Office</h2><p className="contact-office-address">{c.address||'No. 76, A.R.R. Road (Opposite A.R.R. Wedding Hall / Mahal), Kumbakonam, Tamil Nadu'}</p><div className="contact-office-actions"><a href={c.map||'https://maps.app.goo.gl/6HMiHcu6WgWr7amp9'} target="_blank" rel="noopener noreferrer" className="contact-location-btn"><MapPin size={15} aria-hidden="true"/><span>Open location</span><ExternalLink size={14} aria-hidden="true"/></a></div><div className="contact-office-hours"><p><strong>Office working hours:</strong> Monday – Saturday, 10:00 AM – 8:30 PM</p><p><strong>Consulting time:</strong> 6:30 PM – 8:30 PM</p><p><strong>Site working hours:</strong> Monday – Saturday, 9:30 AM – 6:00 PM (Friday 12:30 PM – 3:00 PM Jumma hours)</p></div><Blocks item={item}/></aside><aside className="panel contact-direct-card"><h3>Direct contact</h3><ul className="contact-direct-list"><li><a href={'tel:'+directPhone.replace(/\s+/g,'')} className="contact-call-btn"><Phone size={15} aria-hidden="true"/><span>Call {directPhone}</span></a></li><li><a href={'mailto:'+directEmail}><Mail size={15} aria-hidden="true"/><span>{directEmail}</span></a></li></ul></aside></div>
     <div className="panel"><h2>{c.quoteLabel}</h2>{project&&<p>Discuss a project like {project.published.title}.</p>}
     <ContactWhatsappWizard initialEnquiry={service?.title} projectTitle={project?.published.title} enquiryOptions={c.consultationTypes.length?c.consultationTypes:undefined} districts={c.calculatorDistricts.length?c.calculatorDistricts:undefined} whatsappNumber={c.whatsapp||c.phone||undefined}/></div></div></section></>;
 }
