@@ -29,6 +29,11 @@ export function HomeBranches() {
             <p className={styles.address}>
               No. 76, A.R.R. Road (Opposite A.R.R. Wedding Hall / Mahal), Kumbakonam, Tamil Nadu
             </p>
+            <div className={styles.hours}>
+              <p><strong>Office working hours:</strong> Monday – Saturday, 10:00 AM – 8:30 PM</p>
+              <p><strong>Consulting time:</strong> 6:30 PM – 8:30 PM</p>
+              <p><strong>Site working hours:</strong> Monday – Saturday, 9:30 AM – 6:00 PM (Friday 12:30 PM – 3:00 PM Jumma hours)</p>
+            </div>
             <div className={styles.actions}>
               <a
                 href={OFFICE_MAPS_URL}

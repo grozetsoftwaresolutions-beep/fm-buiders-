@@ -35,6 +35,18 @@ export function sameOrigin(request: Request) {
       supplied === local.origin && request.headers.get('host') === local.host &&
       (process.env.NODE_ENV === 'development' || local.port === configured.port)) return;
 
+  const requestHost = (
+    request.headers.get('x-forwarded-host') ||
+    request.headers.get('host') ||
+    URL.parse(request.url)?.host ||
+    ''
+  ).split(',')[0].trim().toLowerCase();
+  if (local?.protocol === 'https:' && supplied === local.origin && requestHost &&
+      local.host.toLowerCase() === requestHost &&
+      (local.hostname === 'myfmbuilders.site' ||
+        local.hostname === 'www.myfmbuilders.site' ||
+        local.hostname.endsWith('.workers.dev'))) return;
+
   throw new HttpError(403, 'Request origin could not be verified.');
 }
 

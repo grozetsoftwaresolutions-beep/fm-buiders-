@@ -32,4 +32,11 @@ describe('POST origin verification',()=>{
     expect(()=>sameOrigin(request('localhost:3210','http://localhost:3210'))).toThrow();
     expect(()=>sameOrigin(request('builders.example','https://other.example'))).toThrow();
   });
+
+  it('accepts same-host HTTPS requests on deployed FM Builders domains',()=>{
+    vi.stubEnv('APP_ORIGIN','https://fm-builders-workers-preview.grozetsoftwaresolutions.workers.dev');
+    expect(()=>sameOrigin(request('myfmbuilders.site','https://myfmbuilders.site'))).not.toThrow();
+    expect(()=>sameOrigin(request('www.myfmbuilders.site','https://www.myfmbuilders.site'))).not.toThrow();
+    expect(()=>sameOrigin(request('myfmbuilders.site','https://evil.example'))).toThrow();
+  });
 });
