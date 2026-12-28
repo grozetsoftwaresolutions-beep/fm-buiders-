@@ -1,10 +1,12 @@
 import {headers} from 'next/headers';
-import {origin} from '@/lib/http';
+import {isProductionSiteHost,publicOrigin} from '@/lib/http';
 
-export const absolute=(path:string)=>new URL(path,origin()).href;
+export const absolute=(path:string)=>new URL(path,publicOrigin()).href;
 export async function Structured({data}:{data:Record<string,unknown>}) {
-  if(process.env.PUBLIC_INDEXING!=='true')return null;
-  const nonce=(await headers()).get('x-fm-nonce')??undefined;
+  const h=await headers();
+  const host=h.get('x-forwarded-host')||h.get('host');
+  if(process.env.PUBLIC_INDEXING!=='true'&&!isProductionSiteHost(host))return null;
+  const nonce=h.get('x-fm-nonce')??undefined;
   const value=JSON.stringify({'@context':'https://schema.org',...data}).replace(/</g,'\\u003c');
   return <script nonce={nonce} type="application/ld+json" dangerouslySetInnerHTML={{__html:value}}/>;
 }

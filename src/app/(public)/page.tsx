@@ -37,9 +37,23 @@ const processPhotos = [
 
 export async function generateMetadata():Promise<Metadata>{
   const [c,home]=await Promise.all([company(),entry('page','home')]);
-  const title=home?.published.seoTitle||c.title+' | Construction in '+c.locality;
-  const description=home?.published.seoDescription||'Building design, civil engineering and construction across the '+c.region+'.';
-  return {title:{absolute:title},description,alternates:{canonical:absolute('/')},openGraph:{title,description,images:[absolute(home?.published.images[0]?mediaSrc(home.published.images[0],1200):desktopHero)]}};
+  const title=home?.published.seoTitle||c.title+' | Construction & Civil Engineering in '+c.locality;
+  const description=home?.published.seoDescription||'FM Builders — Trusted civil engineering, architectural planning, and residential & commercial construction in Kumbakonam and the '+c.region+'.';
+  return {
+    title:{absolute:title},
+    description,
+    keywords:['FM Builders','fmbuilders','Kumbakonam construction','construction in Kumbakonam','building contractors in Kumbakonam','civil engineers Kumbakonam','house construction Kumbakonam'],
+    alternates:{canonical:absolute('/')},
+    openGraph:{
+      title,
+      description,
+      siteName:'FM Builders',
+      locale:'en_IN',
+      type:'website',
+      url:absolute('/'),
+      images:[absolute(home?.published.images[0]?mediaSrc(home.published.images[0],1200):desktopHero)],
+    },
+  };
 }
 export default async function Home() {
   const [c,home,projects,testimonials,faqs,managed,storyVideos]=await Promise.all([
@@ -49,7 +63,32 @@ export default async function Home() {
   const cards=services.slice(0,8).map(service=>{const edit=managed.find(item=>item.slug===service.slug)?.published;return edit?{...service,title:edit.title,summary:edit.summary||service.summary}:service;});
   const questions=faqs.filter(f=>!f.published.contexts.length||f.published.contexts.includes('home')).map(f=>[f.published.title,f.published.summary] as const);
   return <>
-    <Structured data={{'@type':c.address&&c.phone?'LocalBusiness':'Organization',name:c.title,url:absolute('/'),description:c.tagline,areaServed:c.region,...(c.instagram?{sameAs:[c.instagram]}:{}),...(c.address&&c.phone?{address:c.address,telephone:c.phone}:{}),logo:absolute(c.logo?mediaSrc(c.logo):brochureLogo)}}/>
+    <Structured data={{'@type':'WebSite',name:c.title||'FM Builders',alternateName:['fmbuilders','FM Builders Kumbakonam'],url:absolute('/')}}/>
+    <Structured data={{
+      '@type':'GeneralContractor',
+      name:c.title||'FM Builders',
+      url:absolute('/'),
+      description:c.tagline||'Civil engineering, building design and construction across Kumbakonam and the Delta District.',
+      telephone:c.phone||'+91 95663 05001',
+      email:c.email||'fmbuilderskumbakonam@gmail.com',
+      address:{
+        '@type':'PostalAddress',
+        streetAddress:c.address||'No. 76, A.R.R. Road (Opposite A.R.R. Wedding Hall / Mahal)',
+        addressLocality:c.locality||'Kumbakonam',
+        addressRegion:'Tamil Nadu',
+        addressCountry:'IN',
+      },
+      areaServed:['Kumbakonam','Thanjavur','Mayiladuthurai','Tiruvarur','Delta District','Tamil Nadu'],
+      openingHoursSpecification:[{
+        '@type':'OpeningHoursSpecification',
+        dayOfWeek:['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],
+        opens:'10:00',
+        closes:'20:30',
+      }],
+      ...(c.instagram?{sameAs:[c.instagram]}:{}),
+      logo:absolute('/icon-192.png'),
+      image:absolute(c.logo?mediaSrc(c.logo):brochureLogo),
+    }}/>
     <section className="hero">
       <HomeHeroPhoto image={heroImage}/>
       <div className="wrap hero-grid">

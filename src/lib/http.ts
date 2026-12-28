@@ -5,6 +5,17 @@ export const digest = (text: string) => createHash('sha256').update(text).digest
 export const secretToken = () => randomBytes(32).toString('base64url');
 export const opaque = /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i;
 export const origin = () => process.env.APP_ORIGIN || 'http://localhost:3000';
+export const publicOrigin = () => {
+  const configured = process.env.APP_ORIGIN;
+  if (configured && !configured.includes('localhost') && !configured.includes('127.0.0.1') && !configured.includes('.workers.dev')) {
+    return configured;
+  }
+  return process.env.PUBLIC_SITE_URL || 'https://myfmbuilders.site';
+};
+export function isProductionSiteHost(hostHeader: string | null): boolean {
+  const host = (hostHeader || '').split(',')[0].trim().toLowerCase().split(':')[0];
+  return host === 'myfmbuilders.site' || host === 'www.myfmbuilders.site';
+}
 const loopbackHosts = new Set(['localhost', '127.0.0.1', '[::1]']);
 
 export class HttpError extends Error {
