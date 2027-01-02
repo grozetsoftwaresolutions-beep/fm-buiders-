@@ -1,7 +1,7 @@
 import type {Metadata} from 'next';
 import Link from 'next/link';
 import {notFound,redirect} from 'next/navigation';
-import {Calculator,ChevronDown,ClipboardList,LayoutDashboard,LayoutTemplate,Settings,BriefcaseBusiness} from 'lucide-react';
+import {ChevronDown,ClipboardList,LayoutDashboard,LayoutTemplate,Settings,BriefcaseBusiness} from 'lucide-react';
 import {actor,type Actor} from '@/lib/auth';
 import {permits,type Permission,type Role} from '@/lib/policy';
 import {db,hasDb} from '@/lib/db';
@@ -25,7 +25,6 @@ export const metadata:Metadata={title:'Admin workspace',robots:{index:false,foll
 const links=[
   ['Overview','/admin',LayoutDashboard,null],['Enquiries','/admin/enquiries',ClipboardList,'leads'],
   ['Site Customization','/admin/pages',LayoutTemplate,'content'],
-  ['Construction Calculator Rates','/admin/calculator/rates',Calculator,'rates'],
   ['Applications','/admin/applications',BriefcaseBusiness,'jobs'],
   ['Company settings','/admin/settings/company',Settings,'company'],
 ] as const;

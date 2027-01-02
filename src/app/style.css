@@ -88,6 +88,23 @@ summary::-webkit-details-marker { display:none; }
 .hero-text { max-width:min(52%,620px); }
 .hero h1 { color:#fff; font-size:clamp(3.15rem,5.35vw,5.35rem); line-height:1.02; letter-spacing:-.067em; max-width:13ch; }
 .hero h1 em { color:#c7eaff; font-style:normal; }
+.hero h1 em.hero-gold {
+  color:#d4af37;
+  background:linear-gradient(120deg,#b8860b 0%,#d4af37 22%,#f3d88e 38%,#fff8e3 48%,#eed086 58%,#d4af37 78%,#b8860b 100%);
+  background-size:240% 100%;
+  -webkit-background-clip:text;
+  background-clip:text;
+  -webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 2px 12px rgba(212,175,55,.28));
+  animation:heroGoldShine 3.6s ease-in-out infinite;
+}
+@keyframes heroGoldShine {
+  0% { background-position:100% 50%; }
+  100% { background-position:-140% 50%; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .hero h1 em.hero-gold { animation:none; background-position:45% 50%; }
+}
 .hero .button-outline { border-color:#e4eff7; color:#fff; background:#1123379c; }
 .hero .button-outline:hover { color:#123555; background:#e4eff7; }
 .hero .button-white:hover { color:#123555; background:#c7eaff; border-color:#c7eaff; }

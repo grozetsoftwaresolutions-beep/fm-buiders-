@@ -44,9 +44,13 @@ export function HomePageEditor({
     homeEntry?.data.summary ||
       `Plan, design and build with a civil engineering team based in ${companyData.locality}, serving house owners across the ${companyData.region}.`,
   );
+  const [projectsCount, setProjectsCount] = useState(companyData.projectsCount || '220+');
+  const [completedArea, setCompletedArea] = useState(companyData.completedArea || '187,000+');
+  const [maintenanceText, setMaintenanceText] = useState(companyData.maintenanceText || '6 months');
   const [homePtr, setHomePtr] = useState(
     homeEntry ? { id: homeEntry.id, revision: homeEntry.revision } : undefined,
   );
+  const [compData, setCompData] = useState(companyData);
 
   const [storiesEyebrow, setStoriesEyebrow] = useState(
     companyData.storiesEyebrow || '200+ house owners',
@@ -96,7 +100,7 @@ export function HomePageEditor({
   async function saveHeroText(e: FormEvent) {
     e.preventDefault();
     const baseData: Partial<Content> = homeEntry?.data ?? {};
-    const reply = await sendContent(
+    const heroReply = await sendContent(
       {
         kind: 'page',
         slug: 'home',
@@ -110,13 +114,44 @@ export function HomePageEditor({
           approved: true,
         },
       },
-      canPublish ? 'Home page hero text published.' : 'Home page hero text saved as draft.',
+      'Saving hero text...',
     );
-    if (reply?.id) setHomePtr({ id: reply.id, revision: reply.revision });
+    if (!heroReply?.id) return;
+    setHomePtr({ id: heroReply.id, revision: heroReply.revision });
+
+    const nextCompData = {
+      ...compData,
+      projectsCount: projectsCount.trim() || '220+',
+      completedArea: completedArea.trim() || '187,000+',
+      maintenanceText: maintenanceText.trim() || '6 months',
+    };
+    const compReply = await sendContent(
+      {
+        kind: 'company',
+        slug: 'company',
+        action: canPublish ? 'publish' : 'save',
+        id: compPtr?.id,
+        revision: compPtr?.revision,
+        data: {
+          ...nextCompData,
+          approved: true,
+        },
+      },
+      canPublish ? 'Home page hero text and stats published.' : 'Home page hero text and stats saved as draft.',
+    );
+    if (compReply?.id) {
+      setCompPtr({ id: compReply.id, revision: compReply.revision });
+      setCompData(nextCompData);
+    }
   }
 
   async function saveStoriesHeading(e: FormEvent) {
     e.preventDefault();
+    const nextCompData = {
+      ...compData,
+      storiesEyebrow: storiesEyebrow.trim() || '200+ house owners',
+      storiesHeading: storiesHeading.trim() || 'House owner stories & construction insights',
+    };
     const reply = await sendContent(
       {
         kind: 'company',
@@ -125,15 +160,16 @@ export function HomePageEditor({
         id: compPtr?.id,
         revision: compPtr?.revision,
         data: {
-          ...companyData,
-          storiesEyebrow: storiesEyebrow.trim() || '200+ house owners',
-          storiesHeading: storiesHeading.trim() || 'House owner stories & construction insights',
+          ...nextCompData,
           approved: true,
         },
       },
       'Stories heading updated across Home and About pages.',
     );
-    if (reply?.id) setCompPtr({ id: reply.id, revision: reply.revision });
+    if (reply?.id) {
+      setCompPtr({ id: reply.id, revision: reply.revision });
+      setCompData(nextCompData);
+    }
   }
 
   async function addStoryVideo(e: FormEvent) {
@@ -223,6 +259,38 @@ export function HomePageEditor({
             maxLength={2400}
           />
         </label>
+        <div className="form-grid">
+          <label>
+            Projects count
+            <input
+              value={projectsCount}
+              onChange={(e) => setProjectsCount(e.target.value)}
+              placeholder="220+"
+              maxLength={30}
+              required
+            />
+          </label>
+          <label>
+            Sq. ft. completed
+            <input
+              value={completedArea}
+              onChange={(e) => setCompletedArea(e.target.value)}
+              placeholder="187,000+"
+              maxLength={30}
+              required
+            />
+          </label>
+          <label>
+            Maintenance-free
+            <input
+              value={maintenanceText}
+              onChange={(e) => setMaintenanceText(e.target.value)}
+              placeholder="6 months"
+              maxLength={40}
+              required
+            />
+          </label>
+        </div>
         <div className="actions">
           <button className="button" type="submit" disabled={busy}>
             {canPublish ? 'Save & Publish Hero Text' : 'Save Hero Draft'}

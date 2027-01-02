@@ -4,11 +4,29 @@ import { useEffect, useRef, useState } from 'react';
 import { ClipboardCheck, Ruler, ShieldCheck } from 'lucide-react';
 
 const countFormat = new Intl.NumberFormat('en-US');
-const projectCount = 220;
-const completedArea = 187000;
 const duration = 1400;
 
-export function HomeStats() {
+function parseStat(raw: string, fallback: string) {
+  const trimmed = raw.trim() || fallback;
+  const match = /^([\d,]+)(\+?)$/.exec(trimmed);
+  if (!match) return { isNumber: false as const, text: trimmed };
+  const value = Number(match[1].replaceAll(',', ''));
+  if (!Number.isFinite(value) || value < 0) return { isNumber: false as const, text: trimmed };
+  return { isNumber: true as const, value, suffix: match[2] };
+}
+
+export function HomeStats({
+  projectsCount = '220+',
+  completedArea = '187,000+',
+  maintenanceText = '6 months',
+}: {
+  projectsCount?: string;
+  completedArea?: string;
+  maintenanceText?: string;
+}) {
+  const projects = parseStat(projectsCount, '220+');
+  const area = parseStat(completedArea, '187,000+');
+  const maintenance = maintenanceText.trim() || '6 months';
   const strip = useRef<HTMLDivElement>(null);
   const [progress, setProgress] = useState(1);
 
@@ -56,22 +74,26 @@ export function HomeStats() {
       <div className="credibility-stat">
         <ClipboardCheck size={22} aria-hidden="true"/>
         <div>
-          <strong aria-hidden="true">{Math.floor(projectCount * progress)}+</strong>
-          <span className="credibility-sr">More than {projectCount} </span>
+          {projects.isNumber ? <>
+            <strong aria-hidden="true">{countFormat.format(Math.floor(projects.value * progress))}{projects.suffix}</strong>
+            <span className="credibility-sr">{projects.suffix === '+' ? 'More than ' : ''}{countFormat.format(projects.value)} </span>
+          </> : <strong>{projects.text}</strong>}
           <span>Projects</span>
         </div>
       </div>
       <div className="credibility-stat">
         <Ruler size={22} aria-hidden="true"/>
         <div>
-          <strong aria-hidden="true">{countFormat.format(Math.floor(completedArea * progress))}+</strong>
-          <span className="credibility-sr">More than {countFormat.format(completedArea)} </span>
+          {area.isNumber ? <>
+            <strong aria-hidden="true">{countFormat.format(Math.floor(area.value * progress))}{area.suffix}</strong>
+            <span className="credibility-sr">{area.suffix === '+' ? 'More than ' : ''}{countFormat.format(area.value)} </span>
+          </> : <strong>{area.text}</strong>}
           <span>Sq. ft. completed</span>
         </div>
       </div>
       <div className="credibility-stat">
         <ShieldCheck size={22} aria-hidden="true"/>
-        <div><strong>6 months</strong><span>Maintenance-free</span></div>
+        <div><strong>{maintenance}</strong><span>Maintenance-free</span></div>
       </div>
     </div>
   </div>;
