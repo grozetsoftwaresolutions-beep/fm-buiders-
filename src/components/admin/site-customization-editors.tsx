@@ -3,10 +3,12 @@
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Trash2, Plus, ArrowUp, ArrowDown } from 'lucide-react';
+import { Trash2, Plus, ArrowUp, ArrowDown, ChevronDown } from 'lucide-react';
 import type { Company, Content } from '@/lib/content-schema';
 import type { Catalog } from '@/lib/estimate';
 import type { services } from '@/lib/brochure';
+import { servicePhotos } from '@/components/services-showcase';
+import { mediaSrc } from '@/lib/paths';
 type Service = (typeof services)[number];
 import { DEFAULT_ENQUIRY_TYPES } from '@/components/contact-whatsapp-wizard';
 
@@ -161,7 +163,8 @@ export function ServicesPageEditor({
       }),
     ...customCategories,
   ]);
-  const [selectedCatKey, setSelectedCatKey] = useState(() => categories[0]?.key ?? '');
+  const [selectedCatKey, setSelectedCatKey] = useState('');
+  const [showCategories, setShowCategories] = useState(true);
   const [creatingCat, setCreatingCat] = useState(false);
   const [newCatTitle, setNewCatTitle] = useState('');
   const [newCatEyebrow, setNewCatEyebrow] = useState('');
@@ -194,16 +197,21 @@ export function ServicesPageEditor({
   ].filter((s) => !deletedSvcSet.has(s.slug) && !deletedCatSet.has(s.group));
 
   // Add / edit service state
+  const [showServices, setShowServices] = useState(true);
   const [creatingService, setCreatingService] = useState(false);
   const [newTitle, setNewTitle] = useState('');
   const [newGroup, setNewGroup] = useState<string>('Construction');
   const [newSummary, setNewSummary] = useState('');
   const [newDeliverables, setNewDeliverables] = useState('');
-  const [selectedServiceSlug, setSelectedServiceSlug] = useState<string>(combinedServices[0]?.slug ?? '');
-  const activeService = combinedServices.find((s) => s.slug === selectedServiceSlug) ?? combinedServices[0];
+  const [newImages, setNewImages] = useState<string[]>([]);
+  const [uploadingNewPhoto, setUploadingNewPhoto] = useState(false);
+  const [selectedServiceSlug, setSelectedServiceSlug] = useState<string>('');
+  const activeService = combinedServices.find((s) => s.slug === selectedServiceSlug);
   const [editTitle, setEditTitle] = useState(activeService?.title ?? '');
   const [editSummary, setEditSummary] = useState(activeService?.summary ?? '');
   const [editGroup, setEditGroup] = useState<string>(activeService?.group ?? 'Construction');
+  const [editImages, setEditImages] = useState<string[]>(activeService?.managed?.data.images ?? []);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
 
   function buildCategoryBlocks(
     cats = categories,
@@ -292,6 +300,7 @@ export function ServicesPageEditor({
           title: newTitle.trim(),
           summary: newSummary.trim() || `${newGroup} service by FM Builders.`,
           type: newGroup,
+          images: newImages,
           blocks,
           approved: true,
         },
@@ -302,6 +311,7 @@ export function ServicesPageEditor({
       setNewTitle('');
       setNewSummary('');
       setNewDeliverables('');
+      setNewImages([]);
       setCreatingService(false);
     }
   }
@@ -319,6 +329,7 @@ export function ServicesPageEditor({
           title: editTitle.trim(),
           summary: editSummary.trim(),
           type: editGroup,
+          images: editImages,
           approved: true,
         },
       },
@@ -326,8 +337,53 @@ export function ServicesPageEditor({
     );
   }
 
-  const selectedCatIdx = Math.max(0, categories.findIndex((c) => c.key === selectedCatKey));
-  const activeCat = categories[selectedCatIdx] ?? categories[0];
+  async function uploadServicePhoto(
+    file: File | undefined,
+    title: string,
+    onDone: (id: string) => void,
+    setLoading: (v: boolean) => void,
+    doneMsg: string,
+  ) {
+    if (!file) return;
+    setLoading(true);
+    setError(false);
+    setStatus('');
+    try {
+      const form = new FormData();
+      form.append('file', file);
+      form.append('alt', title || 'FM Builders service');
+      form.append('caption', title || 'FM Builders service');
+      form.append('rights', 'FM Builders service photo');
+      const res = await fetch('/api/admin/upload', { method: 'POST', body: form });
+      const json = (await res.json().catch(() => ({}))) as { id?: string; error?: string };
+      if (!res.ok || !json.id) {
+        setError(true);
+        setStatus(json.error || 'Could not upload photo.');
+        return;
+      }
+      onDone(json.id);
+      setStatus(doneMsg);
+    } catch {
+      setError(true);
+      setStatus('Network error while uploading photo.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleServicePhotoUpload(file: File | undefined) {
+    if (!activeService) return;
+    await uploadServicePhoto(
+      file,
+      editTitle.trim() || activeService.title,
+      (id) => setEditImages((prev) => [id, ...prev.slice(1)]),
+      setUploadingPhoto,
+      'Photo uploaded. Click Save & Publish Service to apply.',
+    );
+  }
+
+  const selectedCatIdx = categories.findIndex((c) => c.key === selectedCatKey);
+  const activeCat = selectedCatIdx >= 0 ? categories[selectedCatIdx] : undefined;
 
   async function saveHeaderAndCategories(e: FormEvent) {
     e.preventDefault();
@@ -382,9 +438,30 @@ export function ServicesPageEditor({
       <StatusBanner status={status} error={error} />
 
       <form className="panel form-stack" onSubmit={saveHeaderAndCategories}>
-        <h2>1. Main Categories</h2>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
+          <h2 style={{ margin: 0 }}>1. Main Categories ({categories.length})</h2>
+          <button
+            type="button"
+            className="text-button"
+            aria-expanded={showCategories}
+            aria-label={showCategories ? 'Hide Main Categories' : 'Show Main Categories'}
+            onClick={() => setShowCategories((prev) => !prev)}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+          >
+            <span>{showCategories ? 'Hide' : 'Edit'}</span>
+            <ChevronDown
+              size={18}
+              style={{
+                transform: showCategories ? 'rotate(180deg)' : 'rotate(0deg)',
+                transition: 'transform 0.2s ease',
+              }}
+            />
+          </button>
+        </div>
 
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '12px', flexWrap: 'wrap' }}>
+        {showCategories && (
+          <>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '12px', flexWrap: 'wrap' }}>
           <label style={{ flex: '1 1 260px' }}>
             Select Main Category to Edit ({categories.length})
             <select
@@ -394,6 +471,7 @@ export function ServicesPageEditor({
                 setCreatingCat(false);
               }}
             >
+              <option value="">Select a main category...</option>
               {categories.map((cat) => (
                 <option key={cat.key} value={cat.key}>
                   {cat.title}
@@ -503,28 +581,53 @@ export function ServicesPageEditor({
             View Services Page
           </Link>
         </div>
+          </>
+        )}
       </form>
 
       <div className="panel form-stack">
-        <h2>2. Services ({combinedServices.length})</h2>
-
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '12px', flexWrap: 'wrap' }}>
-          <label style={{ flex: '1 1 260px' }}>
-            Select Service to Edit ({combinedServices.length})
-            <select
-              value={activeService?.slug ?? ''}
-              onChange={(e) => {
-                const next = combinedServices.find((s) => s.slug === e.target.value);
-                setSelectedServiceSlug(e.target.value);
-                setCreatingService(false);
-                if (next) {
-                  setEditTitle(next.title);
-                  setEditSummary(next.summary);
-                  setEditGroup(next.group);
-                }
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
+          <h2 style={{ margin: 0 }}>2. Services ({combinedServices.length})</h2>
+          <button
+            type="button"
+            className="text-button"
+            aria-expanded={showServices}
+            aria-label={showServices ? 'Hide Services' : 'Show Services'}
+            onClick={() => setShowServices((prev) => !prev)}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+          >
+            <span>{showServices ? 'Hide' : 'Edit'}</span>
+            <ChevronDown
+              size={18}
+              style={{
+                transform: showServices ? 'rotate(180deg)' : 'rotate(0deg)',
+                transition: 'transform 0.2s ease',
               }}
-            >
-              {combinedServices.map((s) => (
+            />
+          </button>
+        </div>
+
+        {showServices && (
+          <>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '12px', flexWrap: 'wrap' }}>
+              <label style={{ flex: '1 1 260px' }}>
+                Select Service to Edit ({combinedServices.length})
+                <select
+                  value={activeService?.slug ?? ''}
+                  onChange={(e) => {
+                    const next = combinedServices.find((s) => s.slug === e.target.value);
+                    setSelectedServiceSlug(e.target.value);
+                    setCreatingService(false);
+                    if (next) {
+                      setEditTitle(next.title);
+                      setEditSummary(next.summary);
+                      setEditGroup(next.group);
+                      setEditImages(next.managed?.data.images ?? []);
+                    }
+                  }}
+                >
+                  <option value="">Select a service...</option>
+                  {combinedServices.map((s) => (
                 <option key={s.slug} value={s.slug}>
                   {s.title} ({s.group})
                 </option>
@@ -551,7 +654,8 @@ export function ServicesPageEditor({
               <label>
                 Category
                 <select value={newGroup} onChange={(e) => setNewGroup(e.target.value)}>
-                  {categories.map((cat) => (
+                  <option value="">Select a main category...</option>
+              {categories.map((cat) => (
                     <option key={cat.key} value={cat.key}>
                       {cat.title}
                     </option>
@@ -567,8 +671,53 @@ export function ServicesPageEditor({
               Key deliverables (one per line, optional)
               <textarea rows={3} value={newDeliverables} onChange={(e) => setNewDeliverables(e.target.value)} placeholder="Site measurement&#10;3D concept layout&#10;Material specification" />
             </label>
+            <div className="form-stack" style={{ gap: '8px' }}>
+              <span style={{ fontWeight: 600, fontSize: '0.9rem' }}>Service Photo (optional)</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                {newImages[0] && (
+                  <img
+                    src={mediaSrc(newImages[0], 480)}
+                    alt={newTitle || 'New service photo'}
+                    style={{ width: '96px', height: '68px', objectFit: 'cover', borderRadius: '8px', border: '1px solid var(--border)' }}
+                  />
+                )}
+                <label className="button button-outline" style={{ cursor: 'pointer', margin: 0 }}>
+                  {uploadingNewPhoto ? 'Uploading…' : newImages[0] ? 'Change Photo' : 'Upload Photo'}
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/avif"
+                    style={{ display: 'none' }}
+                    disabled={uploadingNewPhoto || busy}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = '';
+                      void uploadServicePhoto(
+                        file,
+                        newTitle.trim() || 'New service',
+                        (id) => setNewImages([id]),
+                        setUploadingNewPhoto,
+                        'Photo uploaded. Click Add Service to publish.',
+                      );
+                    }}
+                  />
+                </label>
+                {newImages[0] && (
+                  <button
+                    type="button"
+                    className="text-button"
+                    disabled={uploadingNewPhoto || busy}
+                    onClick={() => {
+                      if (!window.confirm('Remove this uploaded photo?')) return;
+                      setNewImages([]);
+                    }}
+                  >
+                    <Trash2 size={14} /> Delete Photo
+                  </button>
+                )}
+              </div>
+            </div>
             <div className="actions">
-              <button className="button" type="submit" disabled={busy}>
+              <button className="button" type="submit" disabled={busy || uploadingNewPhoto}>
                 <Plus size={16} /> Add Service
               </button>
             </div>
@@ -587,7 +736,8 @@ export function ServicesPageEditor({
                 <label>
                   Category
                   <select value={editGroup} onChange={(e) => setEditGroup(e.target.value)}>
-                    {categories.map((cat) => (
+                    <option value="">Select a main category...</option>
+              {categories.map((cat) => (
                       <option key={cat.key} value={cat.key}>
                         {cat.title}
                       </option>
@@ -595,10 +745,64 @@ export function ServicesPageEditor({
                   </select>
                 </label>
               </div>
-              <label>
-                Summary
-                <textarea rows={2} value={editSummary} onChange={(e) => setEditSummary(e.target.value)} />
-              </label>
+              <div className="form-grid" style={{ alignItems: 'start' }}>
+                <label>
+                  Summary
+                  <textarea rows={3} value={editSummary} onChange={(e) => setEditSummary(e.target.value)} />
+                </label>
+                <div className="form-stack" style={{ gap: '8px' }}>
+                  <span style={{ fontWeight: 600, fontSize: '0.9rem' }}>Service Photo</span>
+                  {(() => {
+                    const customImg = editImages[0] ? mediaSrc(editImages[0], 480) : null;
+                    const fallbackImg = servicePhotos[activeService.slug]?.src ?? null;
+                    const previewSrc = customImg || fallbackImg;
+                    return (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                        {previewSrc ? (
+                          <img
+                            src={previewSrc}
+                            alt={editTitle || activeService.title}
+                            style={{ width: '96px', height: '68px', objectFit: 'cover', borderRadius: '8px', border: '1px solid var(--border)' }}
+                          />
+                        ) : (
+                          <span className="muted" style={{ fontSize: '0.86rem' }}>No photo set</span>
+                        )}
+                        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+                          <label className="button button-outline" style={{ cursor: 'pointer', margin: 0 }}>
+                            {uploadingPhoto ? 'Uploading…' : previewSrc ? 'Change Photo' : 'Upload Photo'}
+                            <input
+                              type="file"
+                              accept="image/jpeg,image/png,image/webp,image/avif"
+                              style={{ display: 'none' }}
+                              disabled={uploadingPhoto || busy}
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                e.target.value = '';
+                                void handleServicePhotoUpload(file);
+                              }}
+                            />
+                          </label>
+                          {editImages.length > 0 && (
+                            <button
+                              type="button"
+                              className="text-button"
+                              disabled={uploadingPhoto || busy}
+                              onClick={() => {
+                                if (!window.confirm('Delete this custom service photo?')) return;
+                                setEditImages([]);
+                                setError(false);
+                                setStatus('Photo removed. Click Save & Publish Service to apply.');
+                              }}
+                            >
+                              <Trash2 size={14} /> Delete Photo
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </div>
+              </div>
               <div className="actions">
                 <button type="button" className="button" onClick={() => saveServiceEdit(activeService.slug, activeService.managed)} disabled={busy}>
                   Save &amp; Publish Service
@@ -614,6 +818,8 @@ export function ServicesPageEditor({
               </div>
             </div>
           )
+        )}
+          </>
         )}
       </div>
     </div>
@@ -634,7 +840,8 @@ export function PricingPageEditor({
 
   const [ratePtr, setRatePtr] = useState(activeRatePtr);
   const [tiers, setTiers] = useState(initialCatalog.tiers);
-  const [selectedTierId, setSelectedTierId] = useState(initialCatalog.tiers[0]?.id ?? 'standard');
+  const [showPackages, setShowPackages] = useState(true);
+  const [selectedTierId, setSelectedTierId] = useState('');
   const [specs, setSpecs] = useState(initialCatalog.specs);
 
   // Add new material spec row
@@ -704,19 +911,41 @@ export function PricingPageEditor({
     if (res?.id) setRatePtr({ id: res.id, revision: res.revision });
   }
 
-  const selectedTierIdx = Math.max(0, tiers.findIndex((t) => t.id === selectedTierId));
-  const activeTier = tiers[selectedTierIdx] ?? tiers[0];
+  const selectedTierIdx = tiers.findIndex((t) => t.id === selectedTierId);
+  const activeTier = selectedTierIdx >= 0 ? tiers[selectedTierIdx] : undefined;
 
   return (
     <div className="form-stack">
       <StatusBanner status={status} error={error} />
 
       <div className="panel form-stack">
-        <h2>1. Construction Packages (Standard / Premium)</h2>
-        <label>
-          Select Package to Edit
-          <select value={activeTier?.id ?? ''} onChange={(e) => setSelectedTierId(e.target.value)}>
-            {tiers.map((t) => (
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
+          <h2 style={{ margin: 0 }}>1. Construction Packages (Standard / Premium)</h2>
+          <button
+            type="button"
+            className="text-button"
+            aria-expanded={showPackages}
+            aria-label={showPackages ? 'Hide Construction Packages' : 'Show Construction Packages'}
+            onClick={() => setShowPackages((prev) => !prev)}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+          >
+            <span>{showPackages ? 'Hide' : 'Edit'}</span>
+            <ChevronDown
+              size={18}
+              style={{
+                transform: showPackages ? 'rotate(180deg)' : 'rotate(0deg)',
+                transition: 'transform 0.2s ease',
+              }}
+            />
+          </button>
+        </div>
+        {showPackages && (
+          <>
+            <label>
+              Select Package to Edit
+              <select value={activeTier?.id ?? ''} onChange={(e) => setSelectedTierId(e.target.value)}>
+                <option value="">Select a package...</option>
+                {tiers.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.name} Package
               </option>
@@ -759,6 +988,8 @@ export function PricingPageEditor({
               <textarea rows={2} value={activeTier.description} onChange={(e) => updateTier(selectedTierIdx, { description: e.target.value })} />
             </label>
           </div>
+        )}
+          </>
         )}
       </div>
 
@@ -889,6 +1120,7 @@ export function CareersPageEditor({
   const [pagePtr, setPagePtr] = useState(pageEntry);
   const [pageTitle, setPageTitle] = useState(pageEntry?.data.title || 'Careers');
   const [pageSummary, setPageSummary] = useState(pageEntry?.data.summary || 'Explore open roles at FM Builders.');
+  const [showCareersHeader, setShowCareersHeader] = useState(false);
 
   const [roleTitle, setRoleTitle] = useState('');
   const [location, setLocation] = useState('Kumbakonam, Tamil Nadu');
@@ -970,26 +1202,49 @@ export function CareersPageEditor({
       <StatusBanner status={status} error={error} />
 
       <form className="panel form-stack" onSubmit={savePageHeader}>
-        <h2>1. Careers Page Header</h2>
-        <label>
-          Page title
-          <input value={pageTitle} onChange={(e) => setPageTitle(e.target.value)} required minLength={2} maxLength={160} />
-        </label>
-        <label>
-          Intro summary
-          <textarea rows={2} value={pageSummary} onChange={(e) => setPageSummary(e.target.value)} maxLength={2400} />
-        </label>
-        <div className="actions">
-          <button className="button" type="submit" disabled={busy}>
-            Save &amp; Publish Header
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
+          <h2 style={{ margin: 0 }}>1. Careers Page Header</h2>
+          <button
+            type="button"
+            className="text-button"
+            aria-expanded={showCareersHeader}
+            aria-label={showCareersHeader ? 'Hide Careers Page Header' : 'Show Careers Page Header'}
+            onClick={() => setShowCareersHeader((prev) => !prev)}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+          >
+            <span>{showCareersHeader ? 'Hide' : 'Edit'}</span>
+            <ChevronDown
+              size={18}
+              style={{
+                transform: showCareersHeader ? 'rotate(180deg)' : 'rotate(0deg)',
+                transition: 'transform 0.2s ease',
+              }}
+            />
           </button>
-          <Link className="button button-outline" href="/careers" target="_blank">
-            View Careers Page
-          </Link>
-          <Link className="button button-outline" href="/admin/applications">
-            View Applications
-          </Link>
         </div>
+        {showCareersHeader && (
+          <>
+            <label>
+              Page title
+              <input value={pageTitle} onChange={(e) => setPageTitle(e.target.value)} required minLength={2} maxLength={160} />
+            </label>
+            <label>
+              Intro summary
+              <textarea rows={2} value={pageSummary} onChange={(e) => setPageSummary(e.target.value)} maxLength={2400} />
+            </label>
+            <div className="actions">
+              <button className="button" type="submit" disabled={busy}>
+                Save &amp; Publish Header
+              </button>
+              <Link className="button button-outline" href="/careers" target="_blank">
+                View Careers Page
+              </Link>
+              <Link className="button button-outline" href="/admin/applications">
+                View Applications
+              </Link>
+            </div>
+          </>
+        )}
       </form>
 
       <form className="panel form-stack" onSubmit={addJob}>

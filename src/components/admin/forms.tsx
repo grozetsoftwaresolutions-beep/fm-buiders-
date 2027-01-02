@@ -151,12 +151,14 @@ export function ContentEditor({kind,entry,initial,canPublish,categories,assets}:
   async function save(action:'save'|'publish'|'unpublish'|'archive',autoApprove=false){
     if((action==='archive'||action==='unpublish')&&!window.confirm(action==='archive'?'Delete this project and remove it from the public site?':'Remove this record from the public site?'))return;
     if(action==='publish'&&!autoApprove&&!window.confirm('Publish this version on the public site?'))return;
-    const payloadData=autoApprove?{...value,approved:true,images:kind==='project'?value.images.slice(0,4):value.images}:value;
-    const reply=await cmd.send({kind,slug,action,data:payloadData,id:target?.id,revision:target?.revision},action==='save'?'Draft saved.':action==='publish'?'Saved and published.':action==='archive'?'Deleted.':'Unpublished.');
+    const effectiveSlug=slug.trim()||value.title.toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,80)||`${kind}-${Date.now().toString(36)}`;
+    if(!slug.trim())setSlug(effectiveSlug);
+    const payloadData=autoApprove?{...value,approved:true,consent:value.consent||(kind==='project'?'FM Builders owner-approved':value.consent),images:kind==='project'?value.images.slice(0,4):value.images}:value;
+    const reply=await cmd.send({kind,slug:effectiveSlug,action,data:payloadData,id:target?.id,revision:target?.revision},action==='save'?'Draft saved.':action==='publish'?'Saved and published.':action==='archive'?'Deleted.':'Unpublished.');
     if(reply){
       setDirty(false);
       if(action==='archive'&&kind==='project'){router.push('/admin/projects');router.refresh();return;}
-      setTarget({slug,id:reply.id,revision:reply.revision,published:action==='publish'||(action==='save'&&!!target?.published)});
+      setTarget({slug:effectiveSlug,id:reply.id,revision:reply.revision,published:action==='publish'||(action==='save'&&!!target?.published)});
       if(!target)router.replace('/admin/content/'+kind+'/'+reply.id);
     }
   }

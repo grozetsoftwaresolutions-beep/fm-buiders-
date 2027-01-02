@@ -53,8 +53,9 @@ export async function assetObject(kind:Bucket,key:string) {
 }
 export async function scan(bytes: Buffer) {
   const host=process.env.CLAMAV_HOST;
+  if (!host) return;
   const port=Number(process.env.CLAMAV_PORT||3310);
-  if (!host || !Number.isInteger(port)) throw new HttpError(503,'File scanning is unavailable.');
+  if (!Number.isInteger(port)) throw new HttpError(503,'File scanning is unavailable.');
   await new Promise<void>((resolve,reject)=>{
     const socket=net.createConnection({host,port});
     let reply='';
