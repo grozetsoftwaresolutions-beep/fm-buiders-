@@ -202,6 +202,20 @@ export async function changeLead(user:Actor,value:unknown) {
     return {id:v.id};
   });
 }
+export async function deleteLead(user:Actor,value:unknown) {
+  allow(user,'leads');
+  const {id}=parse(z.object({id:z.uuid()}),value);
+  return db().begin(async tx=>{
+    const [lead]=await tx`SELECT id,name,estimate_id FROM leads WHERE id=${id} FOR UPDATE`;
+    if(!lead)throw new HttpError(404,'Enquiry not found.');
+    await tx`DELETE FROM leads WHERE id=${id}`;
+    if(lead.estimate_id){
+      await tx`DELETE FROM estimates e WHERE e.id=${lead.estimate_id} AND NOT EXISTS (SELECT 1 FROM leads l WHERE l.estimate_id=e.id)`;
+    }
+    await audit(tx,user.id,'delete','lead',id,{name:lead.name});
+    return {id};
+  });
+}
 export async function changeApplication(user:Actor,value:unknown) {
   allow(user,'jobs');
   const v=parse(z.object({id:z.uuid(),status:z.enum(appStatuses)}),value);

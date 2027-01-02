@@ -473,6 +473,28 @@ export function TeamEditor({accounts}:{accounts:{id:string;email:string;role:Rol
 }
 export const entryTypes=kinds.filter(k=>k!=='company');
 
+export function LeadDeleteButton({ id, name }: { id: string; name: string }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+
+  async function handleDelete() {
+    if (!window.confirm(`Delete enquiry "${name}"?`)) return;
+    setBusy(true);
+    try {
+      const res = await post('/api/admin/lead-delete', { id });
+      if (res.response.ok) router.refresh();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <button type="button" className="text-button" onClick={handleDelete} disabled={busy}>
+      {busy ? 'Deleting…' : 'Delete'}
+    </button>
+  );
+}
+
 export function ProjectDeleteButton({
   id,
   slug,

@@ -3,7 +3,7 @@ import {cookies} from 'next/headers';
 import {z} from 'zod';
 import {audit,db,hasDb} from '@/lib/db';
 import {cookieName,requireActor,sessionCookie} from '@/lib/auth';
-import {changeApplication,changeContent,changeLead,changeRate,changeStaff,csvCell,mediaState,readLeadFilters,redeem,selectLeads,signIn} from '@/lib/admin';
+import {changeApplication,changeContent,changeLead,changeRate,changeStaff,csvCell,deleteLead,mediaState,readLeadFilters,redeem,selectLeads,signIn} from '@/lib/admin';
 import {digest,handle,HttpError,json,limit,multipart,opaque,privateHeaders,reply,sameOrigin} from '@/lib/http';
 import {assetObject,uploadImage} from '@/lib/storage';
 
@@ -51,6 +51,7 @@ export async function POST(request:Request,{params}:Context) {
     if(action==='content'){const res=await changeContent(user,await json(request,128_000));revalidatePath('/','layout');return reply(res);}
     if(action==='rates'){const res=await changeRate(user,await json(request,128_000));revalidatePath('/','layout');return reply(res);}
     if(action==='lead')return reply(await changeLead(user,await json(request,16_000)));
+    if(action==='lead-delete')return reply(await deleteLead(user,await json(request,4096)));
     if(action==='application')return reply(await changeApplication(user,await json(request,8192)));
     if(action==='staff')return reply(await changeStaff(user,await json(request,8192)));
     if(action==='media')return reply(await mediaState(user,await json(request,8192)));

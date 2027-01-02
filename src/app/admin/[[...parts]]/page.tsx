@@ -15,7 +15,7 @@ import {mediaSrc} from '@/lib/paths';
 import {CLIENT_SAMPLE_PROJECTS,sampleProjectPhotos} from '@/lib/sample-project-photos';
 import {services} from '@/lib/brochure';
 import {DEFAULT_TICKER_HIGHLIGHTS,Empty} from '@/components/common';
-import {AccountForm,ApplicationStatus,CompanyEditor,ContentEditor,LeadEditor,Logout,MediaControls,MediaUpload,ProjectDeleteButton,RateEditor,TeamEditor} from '@/components/admin/forms';
+import {AccountForm,ApplicationStatus,CompanyEditor,ContentEditor,LeadDeleteButton,LeadEditor,Logout,MediaControls,MediaUpload,ProjectDeleteButton,RateEditor,TeamEditor} from '@/components/admin/forms';
 import {HomePageEditor} from '@/components/admin/home-page-editor';
 import {BannerPageEditor,CareersPageEditor,ContactPageEditor,PricingPageEditor,ServicesPageEditor,SocialMediasPageEditor} from '@/components/admin/site-customization-editors';
 import {EstimationPageEditor} from '@/components/admin/estimation-page-editor';
@@ -157,7 +157,7 @@ async function Enquiries({user,id,q}:{user:Actor;id?:string;q:Query}){
         <label>Source<input name="source" defaultValue={values.source}/></label><label>Assignee<select name="assignee" defaultValue={values.assignee}><option value="">Anyone</option>{staff.map(s=><option key={s.id} value={s.id}>{s.email}</option>)}</select></label>
         <button className="button">Apply filters</button>{params.size>0&&<Link href="/admin/enquiries">Reset</Link>}{permits(user.role,'export')&&<a className="button button-outline" href={'/api/admin/export?'+params}>Export filtered CSV</a>}
       </form>
-      {rows.length?<div className="record-list">{rows.slice(0,20).map(r=><article className="record" key={r.id}><div><Link href={'/admin/enquiries/'+r.id}>{r.name}</Link><p>{r.phone} · {r.locality||'Locality not provided'}</p></div><p>{label(r.type)} · {label(r.status)}<br/><time>{date(r.created_at)}</time></p></article>)}</div>:<Empty>No enquiries match these filters.</Empty>}
+      {rows.length?<div className="record-list">{rows.slice(0,20).map(r=><article className="record" key={r.id}><div><Link href={'/admin/enquiries/'+r.id}>{r.name}</Link><p>{r.phone} · {r.locality||'Locality not provided'}</p></div><div style={{display:'flex',alignItems:'center',gap:'14px'}}><p>{label(r.type)} · {label(r.status)}<br/><time>{date(r.created_at)}</time></p><LeadDeleteButton id={String(r.id)} name={String(r.name)}/></div></article>)}</div>:<Empty>No enquiries match these filters.</Empty>}
       <Pagination path="/admin/enquiries" page={page} next={next} params={params}/></>;
   }
   if(!opaque.test(id))notFound();
