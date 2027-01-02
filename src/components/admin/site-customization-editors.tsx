@@ -845,7 +845,8 @@ export function PricingPageEditor({
   const [specs, setSpecs] = useState(initialCatalog.specs);
 
   // Add new material spec row
-  const [showSpecs, setShowSpecs] = useState(false);
+  const [showSpecs, setShowSpecs] = useState(true);
+  const [selectedSpecId, setSelectedSpecId] = useState('');
   const [showAddSpec, setShowAddSpec] = useState(false);
   const [newSpecGroup, setNewSpecGroup] = useState('Structure & Masonry');
   const [customSpecGroup, setCustomSpecGroup] = useState('');
@@ -878,6 +879,8 @@ export function PricingPageEditor({
         specs: { ...t.specs, [id]: (newSpecTierValues[t.id] ?? '').trim() },
       })),
     );
+    setSelectedSpecId(id);
+    setShowSpecs(true);
     setNewSpecName('');
     setCustomSpecGroup('');
     setNewSpecTierValues({});
@@ -888,6 +891,7 @@ export function PricingPageEditor({
     const specName = specs.find((s) => s.id === specId)?.name ?? specId;
     if (!window.confirm(`Delete material row "${specName}"?`)) return;
     setSpecs((prev) => prev.filter((s) => s.id !== specId));
+    if (selectedSpecId === specId) setSelectedSpecId('');
     setTiers((prev) =>
       prev.map((t) => {
         const nextSpecs = { ...t.specs };
@@ -935,6 +939,7 @@ export function PricingPageEditor({
 
   const selectedTierIdx = tiers.findIndex((t) => t.id === selectedTierId);
   const activeTier = selectedTierIdx >= 0 ? tiers[selectedTierIdx] : undefined;
+  const activeSpec = specs.find((s) => s.id === selectedSpecId);
 
   return (
     <div className="form-stack">
@@ -1052,14 +1057,25 @@ export function PricingPageEditor({
         </div>
         <p className="muted">Edit brands and specifications shown when clients click Compare or View Material Spec.</p>
         {showSpecs && (
-          <div className="record-list">
-            {specs.map((spec) => (
-              <div className="record" key={spec.id} style={{ flexDirection: 'column', alignItems: 'stretch' }}>
+          <>
+            <label>
+              Select Material to Edit
+              <select value={activeSpec?.id ?? ''} onChange={(e) => setSelectedSpecId(e.target.value)}>
+                <option value="">Select a material...</option>
+                {specs.map((spec) => (
+                  <option key={spec.id} value={spec.id}>
+                    {spec.name} ({spec.group})
+                  </option>
+                ))}
+              </select>
+            </label>
+            {activeSpec && (
+              <div className="record" key={activeSpec.id} style={{ flexDirection: 'column', alignItems: 'stretch' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
                   <strong>
-                    {spec.name} <span className="muted">({spec.group})</span>
+                    {activeSpec.name} <span className="muted">({activeSpec.group})</span>
                   </strong>
-                  <button type="button" className="text-button" onClick={() => removeSpecRow(spec.id)}>
+                  <button type="button" className="text-button" onClick={() => removeSpecRow(activeSpec.id)}>
                     <Trash2 size={14} /> Delete
                   </button>
                 </div>
@@ -1068,16 +1084,16 @@ export function PricingPageEditor({
                     <label key={t.id}>
                       {t.name} Brand / Spec
                       <input
-                        value={t.specs[spec.id] ?? ''}
-                        onChange={(e) => updateTierSpec(tierIdx, spec.id, e.target.value)}
+                        value={t.specs[activeSpec.id] ?? ''}
+                        onChange={(e) => updateTierSpec(tierIdx, activeSpec.id, e.target.value)}
                         placeholder={`Enter ${t.name} spec`}
                       />
                     </label>
                   ))}
                 </div>
               </div>
-            ))}
-          </div>
+            )}
+          </>
         )}
 
         {showAddSpec && (

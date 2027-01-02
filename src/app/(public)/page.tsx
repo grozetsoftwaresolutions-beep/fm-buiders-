@@ -22,6 +22,18 @@ import {HomeownerStories} from '@/components/homeowner-stories';
 import {homeownerStoryVideos} from '@/lib/homeowner-videos';
 import { Blocks, Faq, ReasonCards, ServiceCards } from '@/components/common';
 
+const HERO_GOLD = '#d4af37';
+
+function formatHeroTitle(title: string) {
+  const words = title.trim().split(/\s+/).filter(Boolean);
+  if (words.length <= 2) return <em style={{ color: HERO_GOLD }}>{words.join(' ')}</em>;
+  return (
+    <>
+      {words.slice(0, -2).join(' ')} <em style={{ color: HERO_GOLD }}>{words.slice(-2).join(' ')}</em>
+    </>
+  );
+}
+
 const processPhotos = [
   [
     { number:'1', title:'Consultation', image:'consultation', alt:'Two people reviewing floor plans across a desk' },
@@ -93,7 +105,7 @@ export default async function Home() {
       <HomeHeroPhoto image={heroImage}/>
       <div className="wrap hero-grid">
         <div className="hero-text">
-        <h1>{home?.published.title||<>Where visionary architecture meets <em>unyielding craftsmanship.</em></>}</h1>
+        <h1>{home?.published.title?.trim() ? formatHeroTitle(home.published.title) : <>Where visionary architecture meets <em style={{ color: HERO_GOLD }}>unyielding craftsmanship.</em></>}</h1>
         <p className="hero-intro">{home?.published.summary||'Plan, design and build with a civil engineering team based in '+c.locality+', serving house owners across the '+c.region+'.'}</p>
         <div className="actions"><HeroCalculateButton/><Link className="button button-outline" href="/contact">{c.quoteLabel}</Link></div>
         </div>
