@@ -86,14 +86,15 @@ export function ContentEditor({kind,entry,initial,canPublish,categories,assets}:
   function update<K extends keyof Content>(key:K,change:Content[K]){setValue(v=>({...v,[key]:change}));setDirty(true);}
   const maxImages=kind==='project'?4:30;
   const projectLimitReached=kind==='project'&&value.images.length>=maxImages;
-  async function uploadAndAttach(){
+  async function uploadAndAttach(selectedFiles?:File[]){
     if(projectLimitReached){setPhotoErr(true);setPhotoMsg('Maximum 4 photos allowed per project. Replace or delete one first.');return;}
-    const files=Array.from(photoFileRef.current?.files??[]);
+    const files=selectedFiles??Array.from(photoFileRef.current?.files??[]);
     if(!files.length){setPhotoErr(true);setPhotoMsg('Choose image file(s) first.');return;}
     const remaining=maxImages-value.images.length;
     if(kind==='project'&&files.length>remaining){
       setPhotoErr(true);
       setPhotoMsg(`You can select up to ${remaining} more photo${remaining===1?'':'s'} (max 4 per project).`);
+      if(photoFileRef.current)photoFileRef.current.value='';
       return;
     }
     const baseAlt=(photoAlt.trim()||value.title.trim()||'Project photo').slice(0,180);
@@ -157,7 +158,7 @@ export function ContentEditor({kind,entry,initial,canPublish,categories,assets}:
     const reply=await cmd.send({kind,slug:effectiveSlug,action,data:payloadData,id:target?.id,revision:target?.revision},action==='save'?'Draft saved.':action==='publish'?'Saved and published.':action==='archive'?'Deleted.':'Unpublished.');
     if(reply){
       setDirty(false);
-      if(action==='archive'&&kind==='project'){router.push('/admin/projects');router.refresh();return;}
+      if((action==='archive'||action==='publish')&&kind==='project'){router.push('/admin/projects');router.refresh();return;}
       setTarget({slug:effectiveSlug,id:reply.id,revision:reply.revision,published:action==='publish'||(action==='save'&&!!target?.published)});
       if(!target)router.replace('/admin/content/'+kind+'/'+reply.id);
     }
@@ -208,10 +209,10 @@ export function ContentEditor({kind,entry,initial,canPublish,categories,assets}:
       <div className="panel form-stack">
         {photoMsg&&<p className={'notice '+(photoErr?'error':'')} role={photoErr?'alert':'status'}>{photoMsg}</p>}
         <div className="form-grid">
-          <label>{kind==='project'?'Upload photos (up to 4 max — JPEG, PNG, WebP, AVIF)':'Upload photo (JPEG, PNG, WebP, AVIF)'}<input ref={photoFileRef} type="file" accept=".jpg,.jpeg,.png,.webp,.avif" multiple={kind==='project'} disabled={projectLimitReached}/></label>
-          <label>Photo description / alt text<input value={photoAlt} onChange={e=>setPhotoAlt(e.target.value)} placeholder={value.title||'e.g. Front elevation view'} maxLength={180} disabled={projectLimitReached}/></label>
+          <label>{kind==='project'?'Upload photos (up to 4 max — JPEG, PNG, WebP, AVIF)':'Upload photo (JPEG, PNG, WebP, AVIF)'}<input ref={photoFileRef} type="file" accept=".jpg,.jpeg,.png,.webp,.avif" multiple={kind==='project'} disabled={photoBusy||projectLimitReached} onChange={e=>{const files=Array.from(e.target.files??[]);if(files.length)void uploadAndAttach(files);}}/></label>
+          <label>Photo description / alt text<input value={photoAlt} onChange={e=>setPhotoAlt(e.target.value)} placeholder={value.title||'e.g. Front elevation view'} maxLength={180} disabled={photoBusy||projectLimitReached}/></label>
         </div>
-        <div className="actions"><button type="button" className="button button-outline" disabled={photoBusy||projectLimitReached} onClick={()=>void uploadAndAttach()}>{photoBusy?'Uploading…':projectLimitReached?'Max 4 photos reached':'Upload & Attach Photo'}</button></div>
+        {(photoBusy||projectLimitReached)&&<p className="muted" style={{margin:0}}>{photoBusy?'Uploading photos…':'Max 4 photos reached'}</p>}
       </div>
       {availableAssets.length>0&&!projectLimitReached&&<label>Or pick from existing approved photos<select value="" onChange={e=>{if(e.target.value&&!value.images.includes(e.target.value)&&value.images.length<maxImages)update('images',[...value.images,e.target.value]);}}><option value="">Choose an image</option>{availableAssets.map(a=><option key={a.id} value={a.id}>{a.alt}</option>)}</select></label>}
       {value.images.length>0?<div className="record-list">{value.images.slice(0,maxImages).map((id,i)=><article className="record" key={id} style={{alignItems:'center',flexWrap:'wrap',gap:'12px'}}>

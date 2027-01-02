@@ -845,6 +845,7 @@ export function PricingPageEditor({
   const [specs, setSpecs] = useState(initialCatalog.specs);
 
   // Add new material spec row
+  const [showSpecs, setShowSpecs] = useState(false);
   const [showAddSpec, setShowAddSpec] = useState(false);
   const [newSpecGroup, setNewSpecGroup] = useState('Structure & Masonry');
   const [customSpecGroup, setCustomSpecGroup] = useState('');
@@ -896,11 +897,32 @@ export function PricingPageEditor({
     );
   }
 
+  function removeTier(tierId: string) {
+    if (tiers.length <= 1) {
+      setError(true);
+      setStatus('At least one package is required.');
+      return;
+    }
+    const target = tiers.find((t) => t.id === tierId);
+    if (!target) return;
+    if (!window.confirm(`Delete package "${target.name}"? Click Save & Publish Pricing & Specs to apply.`)) return;
+    setTiers((prev) => prev.filter((t) => t.id !== tierId));
+    setSelectedTierId('');
+    setError(false);
+    setStatus(`Package "${target.name}" removed. Click Save & Publish Pricing & Specs to apply.`);
+  }
+
   async function savePricingCatalog() {
+    const tierIds = new Set(tiers.map((t) => t.id));
     const nextConfig: Catalog = {
       ...initialCatalog,
       tiers,
       specs,
+      extras: initialCatalog.extras.map((e) => ({
+        ...e,
+        included: e.included.filter((id) => tierIds.has(id)),
+        overrides: Object.fromEntries(Object.entries(e.overrides).filter(([k]) => tierIds.has(k))),
+      })),
     };
     const res = await publishResidentialCatalog(
       post,
@@ -954,7 +976,12 @@ export function PricingPageEditor({
         </label>
         {activeTier && (
           <div className="panel form-stack">
-            <h3>{activeTier.name} Package</h3>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+              <h3 style={{ margin: 0 }}>{activeTier.name} Package</h3>
+              <button type="button" className="text-button" onClick={() => removeTier(activeTier.id)}>
+                <Trash2 size={14} /> Delete Package
+              </button>
+            </div>
             <div className="form-grid">
               <label>
                 Package Name
@@ -994,34 +1021,64 @@ export function PricingPageEditor({
       </div>
 
       <div className="panel form-stack">
-        <h2>2. Material &amp; Brand Comparison Table</h2>
-        <p className="muted">Edit brands and specifications shown when clients click Compare or View Material Spec.</p>
-        <div className="record-list">
-          {specs.map((spec) => (
-            <div className="record" key={spec.id} style={{ flexDirection: 'column', alignItems: 'stretch' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
-                <strong>
-                  {spec.name} <span className="muted">({spec.group})</span>
-                </strong>
-                <button type="button" className="text-button" onClick={() => removeSpecRow(spec.id)}>
-                  <Trash2 size={14} /> Delete
-                </button>
-              </div>
-              <div className="form-grid" style={{ marginTop: '8px' }}>
-                {tiers.map((t, tierIdx) => (
-                  <label key={t.id}>
-                    {t.name} Brand / Spec
-                    <input
-                      value={t.specs[spec.id] ?? ''}
-                      onChange={(e) => updateTierSpec(tierIdx, spec.id, e.target.value)}
-                      placeholder={`Enter ${t.name} spec`}
-                    />
-                  </label>
-                ))}
-              </div>
-            </div>
-          ))}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+          <h2 style={{ margin: 0 }}>2. Material &amp; Brand Comparison Table ({specs.length})</h2>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '10px' }}>
+            <button
+              type="button"
+              className="text-button"
+              aria-expanded={showSpecs}
+              aria-label={showSpecs ? 'Hide Materials' : 'Show Materials'}
+              onClick={() => setShowSpecs((prev) => !prev)}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+            >
+              <span>{showSpecs ? 'Hide' : 'Edit'}</span>
+              <ChevronDown
+                size={18}
+                style={{
+                  transform: showSpecs ? 'rotate(180deg)' : 'rotate(0deg)',
+                  transition: 'transform 0.2s ease',
+                }}
+              />
+            </button>
+            <button
+              type="button"
+              className="button button-outline"
+              onClick={() => setShowAddSpec((prev) => !prev)}
+            >
+              <Plus size={16} /> Add New
+            </button>
+          </div>
         </div>
+        <p className="muted">Edit brands and specifications shown when clients click Compare or View Material Spec.</p>
+        {showSpecs && (
+          <div className="record-list">
+            {specs.map((spec) => (
+              <div className="record" key={spec.id} style={{ flexDirection: 'column', alignItems: 'stretch' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                  <strong>
+                    {spec.name} <span className="muted">({spec.group})</span>
+                  </strong>
+                  <button type="button" className="text-button" onClick={() => removeSpecRow(spec.id)}>
+                    <Trash2 size={14} /> Delete
+                  </button>
+                </div>
+                <div className="form-grid" style={{ marginTop: '8px' }}>
+                  {tiers.map((t, tierIdx) => (
+                    <label key={t.id}>
+                      {t.name} Brand / Spec
+                      <input
+                        value={t.specs[spec.id] ?? ''}
+                        onChange={(e) => updateTierSpec(tierIdx, spec.id, e.target.value)}
+                        placeholder={`Enter ${t.name} spec`}
+                      />
+                    </label>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
 
         {showAddSpec && (
           <div className="panel form-stack" style={{ marginTop: '12px' }}>
@@ -1090,11 +1147,6 @@ export function PricingPageEditor({
           </div>
         )}
         <div className="actions">
-          {!showAddSpec && (
-            <button type="button" className="button button-outline" onClick={() => setShowAddSpec(true)}>
-              <Plus size={16} /> Add Material Row
-            </button>
-          )}
           <button type="button" className="button" onClick={savePricingCatalog} disabled={busy}>
             Save &amp; Publish Pricing &amp; Specs
           </button>

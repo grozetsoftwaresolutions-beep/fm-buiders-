@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Plus, Trash2, Calculator } from 'lucide-react';
+import { Plus, Trash2, Calculator, ChevronDown } from 'lucide-react';
 import type { Company, Content } from '@/lib/content-schema';
 import { inr, sqft, type Catalog, type Report } from '@/lib/estimate';
 import { TAMIL_NADU_DISTRICTS } from '@/components/contact-whatsapp-wizard';
@@ -59,9 +59,13 @@ export function EstimationPageEditor({
 
   // 2. Packages / Tiers
   const [tiers, setTiers] = useState<Tier[]>(initialCatalog.tiers);
+  const [showPackages, setShowPackages] = useState(true);
+  const [selectedTierId, setSelectedTierId] = useState('');
 
   // 3. Add-ons / Extras
   const [extras, setExtras] = useState<Extra[]>(initialCatalog.extras);
+  const [showExtras, setShowExtras] = useState(true);
+  const [selectedExtraId, setSelectedExtraId] = useState('');
 
   // 4. Geometry limits
   const [geometry, setGeometry] = useState(initialCatalog.geometry);
@@ -142,6 +146,8 @@ export function EstimationPageEditor({
         specs: {},
       },
     ]);
+    setSelectedTierId(id);
+    setShowPackages(true);
   }
 
   function updateTier(i: number, patch: Partial<Tier>) {
@@ -157,6 +163,7 @@ export function EstimationPageEditor({
     if (!window.confirm(`Delete package "${tiers[i].name}"?`)) return;
     const targetId = tiers[i].id;
     setTiers((prev) => prev.filter((_, idx) => idx !== i));
+    if (selectedTierId === targetId) setSelectedTierId('');
     setExtras((prev) =>
       prev.map((e) => ({
         ...e,
@@ -187,6 +194,8 @@ export function EstimationPageEditor({
         tax: { mode: 'unknown', bps: 0 },
       },
     ]);
+    setSelectedExtraId(id);
+    setShowExtras(true);
   }
 
   function updateExtra(i: number, patch: Partial<Extra>) {
@@ -196,6 +205,7 @@ export function EstimationPageEditor({
   function removeExtra(i: number) {
     if (!window.confirm(`Delete add-on "${extras[i].name}"?`)) return;
     const removedId = extras[i].id;
+    if (selectedExtraId === removedId) setSelectedExtraId('');
     setExtras((prev) =>
       prev
         .filter((_, idx) => idx !== i)
@@ -333,12 +343,46 @@ export function EstimationPageEditor({
             <h2>1. Construction Packages ({tiers.length})</h2>
             <p className="muted">Add, edit, or delete packages shown in Step 3 of the calculator.</p>
           </div>
-          <button type="button" className="button button-outline" onClick={addTier}>
-            <Plus size={16} /> Add Package
-          </button>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '10px' }}>
+            <button
+              type="button"
+              className="text-button"
+              aria-expanded={showPackages}
+              aria-label={showPackages ? 'Hide Construction Packages' : 'Show Construction Packages'}
+              onClick={() => setShowPackages((prev) => !prev)}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+            >
+              <span>{showPackages ? 'Hide' : 'Edit'}</span>
+              <ChevronDown
+                size={18}
+                style={{
+                  transform: showPackages ? 'rotate(180deg)' : 'rotate(0deg)',
+                  transition: 'transform 0.2s ease',
+                }}
+              />
+            </button>
+            <button type="button" className="button button-outline" onClick={addTier}>
+              <Plus size={16} /> Add Package
+            </button>
+          </div>
         </div>
 
-        {tiers.map((t, i) => (
+        {showPackages && (
+          <>
+            <label>
+              Select Package to Edit
+              <select value={selectedTierId} onChange={(e) => setSelectedTierId(e.target.value)}>
+                <option value="">Select a package...</option>
+                {tiers.map((t, idx) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name || `Package ${idx + 1}`}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            {tiers.map((t, i) => (
+              t.id !== selectedTierId ? null : (
           <div className="panel form-stack" key={t.id}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
               <h3>{t.name || `Package ${i + 1}`}</h3>
@@ -430,7 +474,10 @@ export function EstimationPageEditor({
               <span>Active &amp; visible in Get Estimation calculator</span>
             </label>
           </div>
+              )
         ))}
+          </>
+        )}
       </div>
 
       {/* 3. Optional Add-ons / Extras (Add, Edit, Delete) */}
@@ -440,12 +487,46 @@ export function EstimationPageEditor({
             <h2>2. Optional Add-ons &amp; Extras ({extras.length})</h2>
             <p className="muted">Add, edit, or delete add-ons (Headroom, Sump, Septic Tank, Solar, Compound Wall, etc.).</p>
           </div>
-          <button type="button" className="button button-outline" onClick={addExtra}>
-            <Plus size={16} /> Add New Extra
-          </button>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '10px' }}>
+            <button
+              type="button"
+              className="text-button"
+              aria-expanded={showExtras}
+              aria-label={showExtras ? 'Hide Add-ons' : 'Show Add-ons'}
+              onClick={() => setShowExtras((prev) => !prev)}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+            >
+              <span>{showExtras ? 'Hide' : 'Edit'}</span>
+              <ChevronDown
+                size={18}
+                style={{
+                  transform: showExtras ? 'rotate(180deg)' : 'rotate(0deg)',
+                  transition: 'transform 0.2s ease',
+                }}
+              />
+            </button>
+            <button type="button" className="button button-outline" onClick={addExtra}>
+              <Plus size={16} /> Add New Extra
+            </button>
+          </div>
         </div>
 
-        {extras.map((ex, i) => (
+        {showExtras && (
+          <>
+            <label>
+              Select Add-on to Edit
+              <select value={selectedExtraId} onChange={(e) => setSelectedExtraId(e.target.value)}>
+                <option value="">Select an add-on...</option>
+                {extras.map((ex, idx) => (
+                  <option key={ex.id} value={ex.id}>
+                    {ex.name || `Add-on ${idx + 1}`}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            {extras.map((ex, i) => (
+              ex.id !== selectedExtraId ? null : (
           <div className="panel form-stack" key={ex.id}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
               <h3>{ex.name || `Add-on ${i + 1}`}</h3>
@@ -548,7 +629,10 @@ export function EstimationPageEditor({
               </label>
             </div>
           </div>
+              )
         ))}
+          </>
+        )}
       </div>
 
       {/* 4. Site Limits & Locations Dropdown */}

@@ -103,7 +103,7 @@ async function ContentScreen({user,raw,id,q}:{user:Actor;raw?:string;id?:string;
       showOnHome:true,
     }:{}),
   });
-  return <><Link href={base}>Back to {kindNames[kind].toLowerCase()}</Link><Heading title={row?.draft.title??(prefillTitle||'New '+kind)}/>
+  return <><Link href={kind==='project'?'/admin/projects':base}>Back to {kindNames[kind].toLowerCase()}</Link><Heading title={row?.draft.title??(prefillTitle||'New '+kind)}/>
     <ContentEditor key={id} kind={kind} initial={initial} entry={row?{id:row.id,slug:row.slug,revision:row.revision,published:row.live}:prefillSlug?{id:'',slug:prefillSlug,revision:0,published:false}:undefined} canPublish={permits(user.role,'publish')} categories={cats} assets={assets}/></>;
 }
 async function CompanySettings({user}:{user:Actor}){
