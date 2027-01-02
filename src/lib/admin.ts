@@ -174,7 +174,6 @@ export async function changeRate(user:Actor,value:unknown) {
       oldRates:previous?previous.config.tiers.map(t=>({id:t.id,rate:t.ratePaise})):null,newRates:config!.tiers.map(t=>({id:t.id,rate:t.ratePaise})),effective:cmd.effective});
     if(publish){
       await tx`DELETE FROM rate_versions r WHERE r.family=${cmd.family} AND r.suspended_at IS NOT NULL AND r.id<>${row.id}
-        AND NOT EXISTS (SELECT 1 FROM leads l WHERE l.rate_id=r.id)
         AND NOT EXISTS (SELECT 1 FROM estimates e WHERE e.rate_id=r.id)`;
     }
     return {id:row.id,revision:row.revision};

@@ -8,6 +8,8 @@ import {db} from '../src/lib/db';
 import {submitLead} from '../src/lib/intake';
 import {cleanup,drainOutbox} from '../src/lib/jobs';
 import {readRequest,HttpError} from '../src/lib/http';
+import {changeRate} from '../src/lib/admin';
+import {residentialPlanningRates} from '../src/lib/planning-rates';
 
 let pg:PGlite;
 let socket:PGLiteSocketServer;
@@ -66,4 +68,41 @@ test('rejects oversized upload streams with or without content length',async()=>
   await assert.rejects(()=>readRequest(new Request('http://localhost',{method:'POST',body:'abc',headers:{'content-length':'9'}}),4),err=>err instanceof HttpError&&err.status===413);
   await assert.rejects(()=>readRequest(new Request('http://localhost',{method:'POST',body:'12345'}),4),err=>err instanceof HttpError&&err.status===413);
   assert.equal((await readRequest(new Request('http://localhost',{method:'POST',body:'abc'}),4)).toString(),'abc');
+});
+
+test('suspends active residential rate and publishes updated material specs',async()=>{
+  const sql=db();
+  const [staff]=await sql`INSERT INTO staff(email,role,password_hash,active)
+    VALUES ('owner@test.local','OWNER','hash',true) RETURNING id`;
+  const actor={id:String(staff.id),role:'OWNER' as const,email:'owner@test.local'};
+  const first=await changeRate(actor,{
+    action:'publish',
+    family:'residential',
+    config:residentialPlanningRates,
+    effective:new Date(Date.now()-120_000).toISOString(),
+    expires:null,
+    approved:true,
+  });
+  assert.ok('id' in first);
+  const suspended=await changeRate(actor,{
+    action:'suspend',
+    family:'residential',
+    id:first.id,
+    revision:first.revision,
+  });
+  assert.ok('id' in suspended);
+  assert.equal(suspended.id,first.id);
+  const nextConfig={
+    ...residentialPlanningRates,
+    specs:[...residentialPlanningRates.specs,{id:'tileeeee',group:'Structure & Masonry',name:'tileeeee'}],
+  };
+  const second=await changeRate(actor,{
+    action:'publish',
+    family:'residential',
+    config:nextConfig,
+    effective:new Date(Date.now()-60_000).toISOString(),
+    expires:null,
+    approved:true,
+  });
+  assert.ok('id' in second && second.id);
 });
