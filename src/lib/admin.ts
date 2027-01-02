@@ -165,13 +165,13 @@ export async function changeRate(user:Actor,value:unknown) {
           OR (effective_at<${start} AND expires_at IS NOT NULL AND expires_at>${start})) LIMIT 1`;
       if(clash)throw new HttpError(409,'The proposed interval overlaps another published version. Adjust the dates.');
     }
-    const stored=tx.json(config!);
+    const stored=tx.json(JSON.parse(JSON.stringify(config!)));
     const [row]=old?await tx`UPDATE rate_versions SET config=${stored},effective_at=${start},expires_at=${end},actor=${user.id},revision=revision+1,updated_at=now(),
       published_at=CASE WHEN ${publish} THEN now() ELSE NULL END WHERE id=${old.id} RETURNING id,revision`:
       await tx`INSERT INTO rate_versions(family,config,effective_at,expires_at,actor,published_at)
       VALUES (${cmd.family},${stored},${start},${end},${user.id},CASE WHEN ${publish} THEN now() END) RETURNING id,revision`;
-    await audit(tx,user.id,cmd.action,'rates',row.id,{family:cmd.family,oldVersion:previous?.id,
-      oldRates:previous?.config.tiers.map(t=>({id:t.id,rate:t.ratePaise})),newRates:config!.tiers.map(t=>({id:t.id,rate:t.ratePaise})),effective:cmd.effective});
+    await audit(tx,user.id,cmd.action,'rates',row.id,{family:cmd.family,oldVersion:previous?.id??null,
+      oldRates:previous?previous.config.tiers.map(t=>({id:t.id,rate:t.ratePaise})):null,newRates:config!.tiers.map(t=>({id:t.id,rate:t.ratePaise})),effective:cmd.effective});
     if(publish){
       await tx`DELETE FROM rate_versions r WHERE r.family=${cmd.family} AND r.suspended_at IS NOT NULL AND r.id<>${row.id}
         AND NOT EXISTS (SELECT 1 FROM leads l WHERE l.rate_id=r.id)

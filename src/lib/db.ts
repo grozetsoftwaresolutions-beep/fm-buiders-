@@ -22,6 +22,7 @@ export function db() {
 }
 
 export async function audit(tx: TransactionSql, actor: string | null, action: string, entity: string, id: string, detail = {}) {
+  const safeDetail = JSON.parse(JSON.stringify(detail));
   await tx`INSERT INTO audit(actor,action,entity,entity_id,detail)
-    VALUES (${actor},${action},${entity},${id},${tx.json(detail)})`;
+    VALUES (${actor},${action},${entity},${id},${tx.json(safeDetail)})`;
 }
