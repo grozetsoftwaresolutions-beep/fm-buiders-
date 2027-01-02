@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { db } from './db';
+import { db, hasDb } from './db';
 import { digest, HttpError } from './http';
 import { company, entry, intakeEnabled, policyVersion } from './content';
 import { leadSchema, phone } from './content-schema';
@@ -18,7 +18,9 @@ export async function snapshot(token:string,reference?:string) {
 }
 
 export async function submitLead(raw:unknown) {
-  if (!await intakeEnabled()) throw new HttpError(503,'Online enquiries are currently unavailable.');
+  const isCalculator = typeof raw==='object' && raw!==null && 'source' in raw && (raw as {source?:unknown}).source==='calculator';
+  if (!isCalculator && !await intakeEnabled()) throw new HttpError(503,'Online enquiries are currently unavailable.');
+  if (isCalculator && !hasDb()) throw new HttpError(503,'Online enquiries are currently unavailable.');
   const parsed=leadSchema.safeParse(raw);
   if (!parsed.success) return {errors:z.flattenError(parsed.error).fieldErrors};
   const v=parsed.data;
@@ -38,7 +40,7 @@ export async function submitLead(raw:unknown) {
     if (!versions.some(active=>active && active.id===v.rateId && (active.family!=='commercial' || settings.commercial) && active.config.tiers.some(t=>t.id===v.tier))) throw new HttpError(409,'The package has changed. Open pricing and select it again.');
   }
   const estimate=v.estimateToken ? await snapshot(v.estimateToken) : null;
-  const consent=await policyVersion();
+  const consent=(await policyVersion()) || (isCalculator ? 'calculator-v1' : null);
   if(!consent) throw new HttpError(503,'The privacy policy is unavailable.');
   const context={
     ...(v.service?{service:v.service}:{}),...(v.project?{project:v.project}:{}),

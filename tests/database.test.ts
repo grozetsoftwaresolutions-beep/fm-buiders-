@@ -106,3 +106,32 @@ test('suspends active residential rate and publishes updated material specs',asy
   });
   assert.ok('id' in second && second.id);
 });
+
+test('persists calculator enquiries even when LIVE_INTAKE is false on hosted origins',async()=>{
+  const prevOrigin=process.env.APP_ORIGIN;
+  const prevIntake=process.env.LIVE_INTAKE;
+  process.env.APP_ORIGIN='https://myfmbuilders.site';
+  process.env.LIVE_INTAKE='false';
+  try {
+    const key=randomUUID();
+    const res=await submitLead({
+      key,
+      type:'GENERAL',
+      source:'calculator',
+      name:'Test Client',
+      phone:'9876543210',
+      locality:'Thanjavur',
+      area:'2400',
+      notes:'Planning estimate: Standard, 2,400 sq.ft',
+      consent:true,
+    });
+    assert.ok('reference' in res);
+    const [lead]=await db()`SELECT name,source,locality FROM leads WHERE submission_key=${key}`;
+    assert.equal(lead.name,'Test Client');
+    assert.equal(lead.source,'calculator');
+    assert.equal(lead.locality,'Thanjavur');
+  } finally {
+    process.env.APP_ORIGIN=prevOrigin;
+    process.env.LIVE_INTAKE=prevIntake;
+  }
+});

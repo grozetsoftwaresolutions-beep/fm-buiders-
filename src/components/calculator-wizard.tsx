@@ -202,7 +202,6 @@ export function CalculatorWizard({config,version,effective,preset,enabled,distri
     window.open(webUrl,'_blank','noopener,noreferrer');
   }
   async function saveAdminEnquiry(report:Report,estimateToken?:string) {
-    if(!enabled)return true;
     const measuredSqft=String(Math.round(Number(sqft(report.measuredArea).replace(/,/g,''))||enteredArea||0));
     const summaryNote=`Planning estimate: ${report.tier}, ${sqft(report.measuredArea)} sq.ft, Total ${inr(report.totalPaise)}`;
     const notes=[clientNotes.trim(),estimateToken?'':summaryNote].filter(Boolean).join(' · ');
