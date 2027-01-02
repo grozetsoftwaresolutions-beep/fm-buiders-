@@ -7,9 +7,18 @@ import { db } from './db';
 import { HttpError } from './http';
 
 type Bucket = 'MEDIA' | 'QUARANTINE';
-export type Asset = {id:string; kind:'IMAGE'|'RESUME'; state:string; object_key:string; alt:string; caption:string; rights:string; metadata:{widths?:number[];width?:number;height?:number;bytes?:number;checksum?:string}};
+export type Asset = {id:string; kind:'IMAGE'|'RESUME'; state:string; object_key:string; alt:string; caption:string; rights:string; metadata:{widths?:number[];width?:number;height?:number;bytes?:number;checksum?:string;data?:string;mime?:string}};
 const widths = [480,768,1200,1800];
 const clientPool = new Map<Bucket,S3Client>();
+
+function hasStorage(kind: Bucket) {
+  const bucket = process.env['R2_'+kind+'_BUCKET'];
+  const scope = kind==='MEDIA' ? 'MEDIA' : 'RESUME';
+  const accessKeyId = process.env['R2_'+scope+'_ACCESS_KEY_ID'];
+  const secretAccessKey = process.env['R2_'+scope+'_SECRET_ACCESS_KEY'];
+  const endpoint = process.env.R2_ENDPOINT;
+  return Boolean(bucket && accessKeyId && secretAccessKey && endpoint && /^https:\/\/[a-z0-9.]+\.r2\.cloudflarestorage\.com$/i.test(endpoint));
+}
 
 function storage(kind: Bucket) {
   const bucket = process.env['R2_'+kind+'_BUCKET'];
@@ -37,7 +46,8 @@ export async function remove(kind:Bucket,key:string) {
   const {client,bucket}=storage(kind);
   await client.send(new DeleteObjectCommand({Bucket:bucket,Key:key}));
 }
-export async function removeAsset(asset:{kind:'IMAGE'|'RESUME';object_key:string;metadata?:{widths?:number[]}|null}) {
+export async function removeAsset(asset:{kind:'IMAGE'|'RESUME';object_key:string;metadata?:{widths?:number[];data?:string}|null}) {
+  if(asset.metadata?.data || (asset.kind==='IMAGE' && !hasStorage('MEDIA'))) return;
   if(asset.kind==='RESUME'){
     await remove('QUARANTINE',asset.object_key).catch(()=>{});
     return;
@@ -86,11 +96,17 @@ export async function uploadImage(file: File, actor:string,fields:{alt:string;ca
   const type=await fileTypeFromBuffer(bytes);
   if (!type || !['image/jpeg','image/png','image/webp','image/avif'].includes(type.mime)) throw new HttpError(415,'Choose a JPEG, PNG, WebP or AVIF image.');
   await scan(bytes);
+  const key='images/'+randomUUID();
+  const sql=db();
+  if (!hasStorage('MEDIA')) {
+    const [asset]=await sql`INSERT INTO media(kind,state,object_key,alt,caption,rights,actor,metadata)
+      VALUES ('IMAGE','CLEAN',${key},${fields.alt},${fields.caption},${fields.rights},${actor},
+        ${sql.json({widths,bytes:bytes.length,checksum:checksum(bytes),mime:type.mime,data:bytes.toString('base64')})}) RETURNING id`;
+    return asset.id as string;
+  }
   let image;
   try { image=await prepareUploadImage(bytes,widths[0]); }
   catch { throw new HttpError(422,'The image could not be decoded.'); }
-  const key='images/'+randomUUID();
-  const sql=db();
   const [asset]=await sql`INSERT INTO media(kind,state,object_key,alt,caption,rights,actor,metadata)
     VALUES ('IMAGE','PENDING',${key},${fields.alt},${fields.caption},${fields.rights},${actor},
       ${sql.json({widths,width:image.width,height:image.height,bytes:bytes.length,checksum:checksum(bytes)})}) RETURNING id`;

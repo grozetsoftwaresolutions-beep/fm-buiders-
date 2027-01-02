@@ -38,7 +38,7 @@ async function deleteOrphanMedia(tx:postgres.TransactionSql,candidateIds:string[
     if(refContent)continue;
     const [refApp]=await tx`SELECT 1 FROM applications WHERE media_id=${id} LIMIT 1`;
     if(refApp)continue;
-    const [removed]=await tx<DeletedAsset[]>`DELETE FROM media WHERE id=${id} RETURNING kind,object_key,metadata`;
+    const [removed]=await tx<DeletedAsset[]>`DELETE FROM media WHERE id=${id} RETURNING kind,object_key,jsonb_build_object('widths',metadata->'widths') AS metadata`;
     if(removed)deleted.push(removed);
   }
   return deleted;
@@ -232,14 +232,14 @@ export async function mediaState(user:Actor,value:unknown) {
   let deletedAsset:DeletedAsset|undefined;
   const out=await db().begin(async tx=>{
     await tx`SELECT pg_advisory_xact_lock(754290)`;
-    const [asset]=await tx`SELECT * FROM media WHERE id=${v.id} AND kind='IMAGE' FOR UPDATE`;
+    const [asset]=await tx`SELECT id,state,alt,caption,rights FROM media WHERE id=${v.id} AND kind='IMAGE' FOR UPDATE`;
     if(!asset)throw new HttpError(404,'Image not found.');
     if(v.action==='approve'&&(asset.state!=='CLEAN'||!asset.rights||!asset.alt||!asset.caption))throw new HttpError(422,'An image must be clean and have alt text, a caption and documented rights.');
     if(v.action==='archive'){
       const [usage]=await tx`SELECT id FROM content WHERE (
         draft->'images' ? ${v.id} OR published->'images' ? ${v.id} OR draft->>'logo'=${v.id} OR published->>'logo'=${v.id} OR draft->>'portrait'=${v.id} OR published->>'portrait'=${v.id}) LIMIT 1`;
       if(usage)throw new HttpError(409,'Remove the image from all drafts and published content before deleting it.');
-      const [removed]=await tx<DeletedAsset[]>`DELETE FROM media WHERE id=${v.id} RETURNING kind,object_key,metadata`;
+      const [removed]=await tx<DeletedAsset[]>`DELETE FROM media WHERE id=${v.id} RETURNING kind,object_key,jsonb_build_object('widths',metadata->'widths') AS metadata`;
       deletedAsset=removed;
       await audit(tx,user.id,'delete','media',v.id);
       return {id:v.id};
