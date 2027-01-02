@@ -638,8 +638,14 @@ export function PricingPageEditor({
   const [specs, setSpecs] = useState(initialCatalog.specs);
 
   // Add new material spec row
+  const [showAddSpec, setShowAddSpec] = useState(false);
   const [newSpecGroup, setNewSpecGroup] = useState('Structure & Masonry');
+  const [customSpecGroup, setCustomSpecGroup] = useState('');
   const [newSpecName, setNewSpecName] = useState('');
+  const [newSpecTierValues, setNewSpecTierValues] = useState<Record<string, string>>({});
+
+  const baseCategories = ['Structure & Masonry', 'Electrical & Plumbing', 'Flooring, Doors & Painting'];
+  const specCategories = Array.from(new Set([...baseCategories, ...specs.map((s) => s.group).filter(Boolean)]));
 
   function updateTier(idx: number, patch: Partial<(typeof tiers)[number]>) {
     setTiers((prev) => prev.map((t, i) => (i === idx ? { ...t, ...patch } : t)));
@@ -652,11 +658,22 @@ export function PricingPageEditor({
   }
 
   function addSpecRow() {
-    if (!newSpecName.trim()) return;
-    const id = toSlug(newSpecName) || `spec-${Date.now().toString(36)}`;
-    if (specs.some((s) => s.id === id)) return;
-    setSpecs((prev) => [...prev, { id, group: newSpecGroup.trim() || 'Materials', name: newSpecName.trim() }]);
+    const itemName = newSpecName.trim();
+    const categoryName = (newSpecGroup === '__other__' ? customSpecGroup : newSpecGroup).trim();
+    if (!itemName || !categoryName) return;
+    const baseId = toSlug(itemName) || `spec-${Date.now().toString(36)}`;
+    const id = specs.some((s) => s.id === baseId) ? `${baseId}-${Date.now().toString(36)}` : baseId;
+    setSpecs((prev) => [...prev, { id, group: categoryName, name: itemName }]);
+    setTiers((prev) =>
+      prev.map((t) => ({
+        ...t,
+        specs: { ...t.specs, [id]: (newSpecTierValues[t.id] ?? '').trim() },
+      })),
+    );
     setNewSpecName('');
+    setCustomSpecGroup('');
+    setNewSpecTierValues({});
+    setShowAddSpec(false);
   }
 
   function removeSpecRow(specId: string) {
@@ -775,20 +792,78 @@ export function PricingPageEditor({
           ))}
         </div>
 
-        <div className="form-grid" style={{ marginTop: '12px', paddingTop: '12px', borderTop: '1px solid var(--border)' }}>
-          <label>
-            New Material Category
-            <input value={newSpecGroup} onChange={(e) => setNewSpecGroup(e.target.value)} placeholder="e.g. Structure & Masonry" />
-          </label>
-          <label>
-            New Material Item Name
-            <input value={newSpecName} onChange={(e) => setNewSpecName(e.target.value)} placeholder="e.g. Bathroom Tiles" />
-          </label>
-        </div>
+        {showAddSpec && (
+          <div className="panel form-stack" style={{ marginTop: '12px' }}>
+            <h3>Add New Material</h3>
+            <div className="form-grid">
+              <label>
+                New Material Category
+                <select value={newSpecGroup} onChange={(e) => setNewSpecGroup(e.target.value)}>
+                  {specCategories.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
+                  <option value="__other__">Other Material Category</option>
+                </select>
+              </label>
+              {newSpecGroup === '__other__' && (
+                <label>
+                  Custom Material Category
+                  <input
+                    value={customSpecGroup}
+                    onChange={(e) => setCustomSpecGroup(e.target.value)}
+                    placeholder="Enter custom category name"
+                  />
+                </label>
+              )}
+              <label>
+                New Material Item Name
+                <input value={newSpecName} onChange={(e) => setNewSpecName(e.target.value)} placeholder="e.g. Bathroom Tiles" />
+              </label>
+              {tiers.map((t) => (
+                <label key={t.id}>
+                  {t.name} Brand / Spec
+                  <input
+                    value={newSpecTierValues[t.id] ?? ''}
+                    onChange={(e) =>
+                      setNewSpecTierValues((prev) => ({ ...prev, [t.id]: e.target.value }))
+                    }
+                    placeholder={`Enter ${t.name} spec`}
+                  />
+                </label>
+              ))}
+            </div>
+            <div className="actions">
+              <button
+                type="button"
+                className="button"
+                onClick={addSpecRow}
+                disabled={!newSpecName.trim() || (newSpecGroup === '__other__' && !customSpecGroup.trim())}
+              >
+                <Plus size={16} /> Add Material
+              </button>
+              <button
+                type="button"
+                className="button button-outline"
+                onClick={() => {
+                  setShowAddSpec(false);
+                  setNewSpecName('');
+                  setCustomSpecGroup('');
+                  setNewSpecTierValues({});
+                }}
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
         <div className="actions">
-          <button type="button" className="button button-outline" onClick={addSpecRow}>
-            <Plus size={16} /> Add Material Row
-          </button>
+          {!showAddSpec && (
+            <button type="button" className="button button-outline" onClick={() => setShowAddSpec(true)}>
+              <Plus size={16} /> Add Material Row
+            </button>
+          )}
           <button type="button" className="button" onClick={savePricingCatalog} disabled={busy}>
             Save &amp; Publish Pricing &amp; Specs
           </button>

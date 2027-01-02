@@ -154,6 +154,23 @@ export function CalculatorWizard({config,version,effective,preset,enabled,distri
       const ex=config?.extras.find(e=>e.id===sel.id);
       return ex?`  • ${ex.name}${ex.unit!=='fixed'&&!fixedExtraArea(ex)?` (${sel.quantity} ${ex.unit})`:''}`:null;
     }).filter((item):item is string=>Boolean(item));
+    const resolvedSpecs=report.specs?.length
+      ?report.specs
+      :(config?.specs??[]).map(s=>({group:s.group,name:s.name,brand:(activeTier?.specs[s.id]??'').trim()})).filter(s=>s.brand.length>0);
+    const specLines:string[]=[];
+    if(resolvedSpecs.length>0){
+      const grouped=new Map<string,typeof resolvedSpecs>();
+      for(const item of resolvedSpecs){
+        const list=grouped.get(item.group)??[];
+        list.push(item);
+        grouped.set(item.group,list);
+      }
+      specLines.push('',`*Material & Brand Specifications (${report.tier})*`);
+      for(const [group,items] of grouped){
+        specLines.push(`${group}:`);
+        for(const item of items) specLines.push(`  • ${item.name}: ${item.brand}`);
+      }
+    }
     const lines=[
       '*New Construction Estimate — FM Builders*',
       '',
@@ -170,6 +187,7 @@ export function CalculatorWizard({config,version,effective,preset,enabled,distri
       ...floorLines,
       `• Total Built-up Area: ${sqft(report.measuredArea)} sq.ft`,
       ...(selectedExtras.length>0?['','*Selected Extras*',...selectedExtras]:[]),
+      ...specLines,
       '',
       '*Estimated Cost*',
       `• Total: ${inr(report.totalPaise)}`,

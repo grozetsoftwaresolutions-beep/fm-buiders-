@@ -42,6 +42,14 @@ export function ReportView({report,lang='en'}:{report:Report;lang?:CalcLang}) {
     </section>
     {report.compare.length>0&&<><h3>{t.otherPackages}</h3><table><tbody>{report.compare.map(x=><tr key={x.tier}><th scope="row">{x.tier}</th><td>{x.totalPaise===null?t.unavailable:inr(x.totalPaise)+(x.qualified?' (known amount)':'')}</td></tr>)}</tbody></table></>}
     {!!report.materials?.length&&<section className="estimate-phases"><h3>{t.materialAllowances}</h3><p>{t.materialAllowancesNote}</p><ul>{report.materials.map((m,i)=><li key={i}>{m.name} <strong>{sqft(m.quantityHundredths)} {m.unit}</strong></li>)}</ul></section>}
+    {!!report.specs?.length&&<section><h3>{t.materialSpecs} ({report.tier})</h3>
+      {Array.from(report.specs.reduce((map,item)=>{const list=map.get(item.group)??[];list.push(item);map.set(item.group,list);return map;},new Map<string,typeof report.specs>())).map(([group,items])=>
+        <div key={group} style={{marginBottom:'14px'}}>
+          <h4 style={{margin:'8px 0 6px'}}>{group}</h4>
+          <table><tbody>{items.map((item,idx)=><tr key={idx}><th scope="row">{item.name}</th><td>{item.brand}</td></tr>)}</tbody></table>
+        </div>
+      )}
+    </section>}
     {report.includes.length>0&&<><h3>{t.inclusions}</h3><ul>{report.includes.map(x=><li key={x}>{x}</li>)}</ul></>}
     {report.excludes.length>0&&<><h3>{t.exclusions}</h3><ul>{report.excludes.map(x=><li key={x}>{x}</li>)}</ul></>}
     <p>{report.disclaimer} <Link href="/estimate-disclaimer">{t.estimateConditions}</Link></p>

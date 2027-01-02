@@ -113,6 +113,7 @@ export interface CalcText {
   unavailable: string;
   materialAllowances: string;
   materialAllowancesNote: string;
+  materialSpecs: string;
   inclusions: string;
   exclusions: string;
   estimateConditions: string;
@@ -246,6 +247,7 @@ export const CALC_TEXT: Record<CalcLang, CalcText> = {
     unavailable: 'Unavailable',
     materialAllowances: 'Indicative material allowances',
     materialAllowancesNote: 'Based on the billable floor area and published allowances. Confirm quantities before ordering.',
+    materialSpecs: 'Material & brand specifications',
     inclusions: 'Inclusions',
     exclusions: 'Exclusions',
     estimateConditions: 'Estimate conditions',
@@ -377,6 +379,7 @@ export const CALC_TEXT: Record<CalcLang, CalcText> = {
     unavailable: 'கிடைக்கவில்லை',
     materialAllowances: 'பொருட்களின் உத்தேச அளவுகள்',
     materialAllowancesNote: 'கட்டுமானப் பரப்பளவின் அடிப்படையில் கணக்கிடப்பட்டது.',
+    materialSpecs: 'பொருட்கள் மற்றும் பிராண்ட் விவரங்கள்',
     inclusions: 'உள்ளடக்கியவை',
     exclusions: 'தவிர்க்கப்பட்டவை',
     estimateConditions: 'மதிப்பீட்டு நிபந்தனைகள்',

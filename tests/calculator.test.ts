@@ -93,3 +93,14 @@ test('validates geo bounds and tier eligibility and keeps open parking out of bu
   assert.throws(()=>calculate({...base,floors:['200']},validated),/available construction package/);
   assert.throws(()=>calculate({...base,floors:['1000','1000','1000']},validated));
 });
+
+test('includes selected package material and brand specs including admin-added rows',()=>{
+  const cfg=catalog();
+  cfg.specs=[{id:'cement',group:'Structure & Masonry',name:'Cement'},{id:'tiles',group:'Custom Category',name:'Designer Tiles'}];
+  cfg.tiers[0].specs={cement:'Dalmia Bharat',tiles:'Kajaria'};
+  const report=estimateReport(base,catalogSchema.parse(cfg));
+  assert.deepEqual(report.specs,[
+    {group:'Structure & Masonry',name:'Cement',brand:'Dalmia Bharat'},
+    {group:'Custom Category',name:'Designer Tiles',brand:'Kajaria'},
+  ]);
+});

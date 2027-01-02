@@ -247,11 +247,14 @@ export function calculate(raw:EstimateInput, catalog:Catalog) {
   const materials=catalog.materials.map(m=>({
     name:m.name,unit:m.unit,quantityHundredths:number(round(base*hundred(m.quantityPer100Sqft),10000n)),
   }));
+  const specs=catalog.specs
+    .map(s=>({group:s.group,name:s.name,brand:(tier.specs[s.id]??'').trim()}))
+    .filter(s=>s.brand.length>0);
   return {
     tier:tier.name, ratePaise:tier.ratePaise, upperFloorRatePaise, plot:plot===null?null:number(plot),
     floors:floors.map(number), coverage, areaRatio, measuredArea:number(measured), baseArea:number(base), separatelyRatedArea:number(separatelyRatedArea),
     lines, subtotalPaise, includedTaxPaise, addedTaxPaise, totalPaise, taxUnconfigured, unknown, phase,
-    duration,schedule,materials,
+    duration,schedule,materials,specs,
     includes:tier.includes, excludes:tier.excludes, disclaimer:catalog.disclaimer,
   };
 }
